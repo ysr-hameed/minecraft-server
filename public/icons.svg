@@ -1,0 +1,75 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <symbol id="grid" viewBox="0 0 24 24">
+    <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+  </symbol>
+  <symbol id="terminal" viewBox="0 0 24 24">
+    <path d="m5 6 6 6-6 6M13 18h6" />
+  </symbol>
+  <symbol id="world" viewBox="0 0 24 24">
+    <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16" />
+  </symbol>
+  <symbol id="users" viewBox="0 0 24 24">
+    <path
+      d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17 4a4 4 0 0 1 0 7M22 21v-2a4 4 0 0 0-3-4"
+    />
+  </symbol>
+  <symbol id="archive" viewBox="0 0 24 24">
+    <path d="M3 3h18v5H3zM5 8v13h14V8M9 12h6" />
+  </symbol>
+  <symbol id="folder" viewBox="0 0 24 24">
+    <path d="M3 7V4h6l2 3h10v13H3Z" />
+  </symbol>
+  <symbol id="settings" viewBox="0 0 24 24">
+    <path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6" />
+  </symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z" /></symbol>
+  <symbol id="stop" viewBox="0 0 24 24">
+    <rect x="5" y="5" width="14" height="14" rx="2" />
+  </symbol>
+  <symbol id="refresh" viewBox="0 0 24 24">
+    <path d="M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7" />
+  </symbol>
+  <symbol id="download" viewBox="0 0 24 24">
+    <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+  </symbol>
+  <symbol id="upload" viewBox="0 0 24 24">
+    <path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5" />
+  </symbol>
+  <symbol id="copy" viewBox="0 0 24 24">
+    <rect x="8" y="8" width="12" height="13" rx="2" />
+    <path d="M16 8V3H3v13h5" />
+  </symbol>
+  <symbol id="cpu" viewBox="0 0 24 24">
+    <rect x="5" y="5" width="14" height="14" rx="2" />
+    <path
+      d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"
+    />
+  </symbol>
+  <symbol id="memory" viewBox="0 0 24 24">
+    <path
+      d="M3 5h18v12H3zM6 17v3M10 17v3M14 17v3M18 17v3M7 9h3v4H7zM14 9h3v4h-3z"
+    />
+  </symbol>
+  <symbol id="disk" viewBox="0 0 24 24">
+    <path d="M5 4h14l3 10v6H2v-6ZM2 14h20M6 17h.01M10 17h.01" />
+  </symbol>
+  <symbol id="shield" viewBox="0 0 24 24">
+    <path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6ZM8 12l3 3 5-6" />
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 24 24">
+    <path d="M5 12h14m-6-6 6 6-6 6" />
+  </symbol>
+  <symbol id="logout" viewBox="0 0 24 24">
+    <path d="M9 4H3v16h6M9 12h12m-5-5 5 5-5 5" />
+  </symbol>
+  <symbol id="menu" viewBox="0 0 24 24">
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </symbol>
+</svg>

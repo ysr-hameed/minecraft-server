@@ -40,3 +40,7 @@ dist/
 coverage/
 .nyc_output/
 *.tar.gz
+
+# Temporary sibling installations created during atomic updates
+bedrock_server.update-*/
+bedrock_server.previous-*/

@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a reproducible problem with the panel.
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and platform
+      description: Panel version, Bedrock version, Node version, OS and CPU architecture.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, what happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Remove credentials, server identities, IP addresses and player details first.

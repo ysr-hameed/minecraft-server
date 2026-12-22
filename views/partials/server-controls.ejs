@@ -1,0 +1,34 @@
+<form method="POST" action="/server/start">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <button
+    class="btn btn-green"
+    data-action="start"
+    <%= running ? 'disabled' : '' %>
+  >
+    <%- include('icon', { name: 'play' }) %><span>Start</span>
+  </button>
+</form>
+<form
+  method="POST"
+  action="/server/restart"
+  data-confirm="Restart the server? Connected players will be disconnected."
+>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <button class="btn btn-ghost" data-action="restart">
+    <%- include('icon', { name: 'refresh' }) %><span>Restart</span>
+  </button>
+</form>
+<form
+  method="POST"
+  action="/server/stop"
+  data-confirm="Save the world and stop the server?"
+>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <button
+    class="btn btn-red"
+    data-action="stop"
+    <%= !running && !recovery.nextAttemptAt ? 'disabled' : '' %>
+  >
+    <%- include('icon', { name: 'stop' }) %><span>Stop</span>
+  </button>
+</form>
