@@ -341,6 +341,31 @@ test('routes require auth and CSRF; install/version/auto-update avoid the action
       }),
     });
     assert.equal(signedIn.status, 302);
+    for (const next of [
+      '//example.invalid',
+      '/\\example.invalid',
+      '/\t/example.invalid',
+    ]) {
+      const response = await request('/login', {
+        method: 'POST',
+        body: new URLSearchParams({
+          password: config.panelPassword,
+          _csrf: csrf,
+          next,
+        }),
+      });
+      assert.equal(response.headers.get('location'), '/');
+    }
+    const deepLink = await request('/login', {
+      method: 'POST',
+      body: new URLSearchParams({
+        password: config.panelPassword,
+        _csrf: csrf,
+        next: '/console',
+      }),
+    });
+    assert.equal(deepLink.headers.get('location'), '/console');
+
     for (const route of [
       '/',
       '/settings',
@@ -403,4 +428,19 @@ test('routes require auth and CSRF; install/version/auto-update avoid the action
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('world exports use generated archive names rather than user-controlled process arguments', async () => {
+  const m = new BedrockManager();
+  const world = path.join(config.serverDir, 'worlds', '--example');
+  await fs.mkdir(world, { recursive: true });
+  await fs.writeFile(path.join(world, 'level.dat'), 'world data');
+  const archive = await m.createWorldZip('--example');
+  assert.match(path.basename(archive), /^world-export-[a-f0-9-]+\.zip$/);
+  const extracted = path.join(config.uploadDir, 'export-check');
+  await unzipTo(archive, extracted);
+  assert.equal(
+    await fs.readFile(path.join(extracted, 'level.dat'), 'utf8'),
+    'world data',
+  );
 });

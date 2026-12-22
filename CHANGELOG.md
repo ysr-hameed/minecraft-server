@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1 — 2026-12-22
+
+- Restrict post-login redirects to known panel routes and generate world-export archive names independently of request input.
+- Disable dependency lifecycle scripts during automated installation and restrict server executable permissions to its owner.
+- Correct mobile sticky navigation and make background promise handling explicit.
+
 ## 2.1.0 — 2026-12-22
 
 - Fix installer, version selection and automatic-update routes being intercepted by the generic server action handler.

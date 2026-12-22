@@ -1,6 +1,6 @@
 {
   "name": "slyxpanel",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "Node.js control panel for the official Minecraft Bedrock Dedicated Server",
   "main": "server.js",

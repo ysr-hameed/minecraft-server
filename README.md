@@ -31,7 +31,7 @@ This is for **Bedrock Edition**, not Java Edition. SlyxPanel is an independent p
 git clone https://github.com/ysr-hameed/minecraft-server.git
 cd minecraft-server
 sudo apt-get install -y curl zip unzip
-npm ci --omit=optional
+npm ci --ignore-scripts --omit=optional
 cp .env.example .env
 # Edit .env: set a unique MC_PANEL_PASSWORD and SECRET_KEY.
 # Generate a signing secret with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
@@ -111,7 +111,7 @@ Updates download and validate before downtime, create a pre-update backup, prepa
 
 Backups are retained until you delete them. Watch free disk space and keep an off-device copy. SlyxPanel does not claim to make world downgrades safe. A machine crash during a filesystem switch may require restoring the sibling `.previous-*` directory; avoid killing the panel during installation.
 
-For S3 copies, install optional dependencies with `npm ci --include=optional`, then configure `AWS_BUCKET_NAME`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and optionally `AWS_ENDPOINT_URL_S3` / `AWS_BACKUP_PREFIX`. Local backups do not depend on cloud upload success. Use limited bucket credentials.
+For S3 copies, install optional dependencies with `npm ci --ignore-scripts --include=optional`, then configure `AWS_BUCKET_NAME`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and optionally `AWS_ENDPOINT_URL_S3` / `AWS_BACKUP_PREFIX`. Local backups do not depend on cloud upload success. Use limited bucket credentials.
 
 ### Docker
 
@@ -136,7 +136,7 @@ The container runs as the unprivileged `node` user and persists a parent `/data`
 ## Development and contributing
 
 ```bash
-npm ci --omit=optional
+npm ci --ignore-scripts --omit=optional
 npm run check
 npm test
 npm run format:check

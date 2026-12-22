@@ -31,7 +31,7 @@ done
 
 echo "==> Installing application dependencies"
 cd "$APP_DIR"
-npm ci --omit=dev --no-audit --no-fund
+npm ci --ignore-scripts --omit=dev --no-audit --no-fund
 
 if [ ! -f .env ]; then
   echo "==> Creating .env from .env.example"

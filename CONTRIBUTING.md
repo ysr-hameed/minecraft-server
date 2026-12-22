@@ -4,7 +4,7 @@ Thanks for helping people host their own Bedrock worlds.
 
 ## Start locally
 
-Use Node.js 22+ on Linux. Install `zip`, `unzip`, `curl` and Python 3, then run `npm ci --omit=optional`. Copy `.env.example` to `.env`, choose a unique panel password and signing secret, and use temporary server/storage directories. Set `MC_AUTO_START=false` and `MC_AUTO_UPDATE=false` when working only on the interface.
+Use Node.js 22+ on Linux. Install `zip`, `unzip`, `curl` and Python 3, then run `npm ci --ignore-scripts --omit=optional`. Copy `.env.example` to `.env`, choose a unique panel password and signing secret, and use temporary server/storage directories. Set `MC_AUTO_START=false` and `MC_AUTO_UPDATE=false` when working only on the interface.
 
 Run `npm run dev` for watch mode. Use `npm run format` for consistent JavaScript, CSS and EJS formatting. Shared SVG icons and control/field partials live in `views/partials`; reuse them to keep interaction patterns consistent. Run `npm run check` and `npm test` before opening a pull request. Tests use their own temporary directories and a fake server; no Mojang download or public VPS is needed.
 

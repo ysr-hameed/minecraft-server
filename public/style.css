@@ -1106,8 +1106,8 @@ label,
 @media (max-width: 900px) {
   .topbar {
     position: sticky;
-    top: 0;
     inset: auto;
+    top: 0;
     width: 100%;
     padding: 14px 20px;
     display: grid;

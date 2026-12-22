@@ -1,4 +1,5 @@
 const EventEmitter = require('events');
+const crypto = require('crypto');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
@@ -388,7 +389,7 @@ class BedrockManager extends EventEmitter {
           dereference: false,
         });
       }
-      await fsp.chmod(path.join(candidate, BINARY), 0o755);
+      await fsp.chmod(path.join(candidate, BINARY), 0o700);
       await fsp.rename(config.serverDir, previous);
       try {
         await fsp.rename(candidate, config.serverDir);
@@ -1187,7 +1188,7 @@ class BedrockManager extends EventEmitter {
       );
     const target = path.join(
       config.uploadDir,
-      `${safeName(clean, 'world')}-${Date.now()}.zip`,
+      `world-export-${crypto.randomUUID()}.zip`,
     );
     await zipDirectory(worldDir, target);
     return target;

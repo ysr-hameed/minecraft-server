@@ -1,7 +1,9 @@
 // Isolated demo data for browser tests. Never uses an existing server directory.
 const fs = require('fs');
 const path = require('path');
-const root = fs.mkdtempSync('/tmp/slyxpanel-browser-');
+const root = fs.mkdtempSync(
+  path.join(require('os').tmpdir(), 'slyxpanel-browser-'),
+);
 for (const name of ['SERVER', 'BACKUP', 'UPLOAD', 'RUNTIME', 'LOG'])
   process.env[`MC_${name}_DIR`] = path.join(root, name.toLowerCase());
 process.env.MC_PANEL_PASSWORD = 'browser-test-password';
@@ -53,4 +55,8 @@ manager.latestRelease = async () => ({
       process.exit(0);
     });
   });
-})();
+})().catch((error) => {
+  console.error(error.message);
+  fs.rmSync(root, { recursive: true, force: true });
+  process.exitCode = 1;
+});

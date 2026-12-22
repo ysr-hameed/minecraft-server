@@ -3,7 +3,7 @@ ENV NODE_ENV=production MC_PANEL_PORT=5000 MC_SERVER_DIR=/data/bedrock_server MC
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl zip unzip libcurl4 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --omit=optional --no-audit --no-fund
+RUN npm ci --ignore-scripts --omit=dev --omit=optional --no-audit --no-fund
 COPY . .
 RUN mkdir -p /data && chown node:node /data
 USER node

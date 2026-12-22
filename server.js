@@ -117,16 +117,6 @@ function csrfRequired(req, res, next) {
   next();
 }
 
-function safeRedirect(value, fallback = '/') {
-  const target = String(value || '');
-  return target.startsWith('/') &&
-    !target.startsWith('//') &&
-    !target.includes('\\') &&
-    !/[\r\n]/.test(target)
-    ? target
-    : fallback;
-}
-
 app.use((req, res, next) => {
   if (req.method !== 'POST') return next();
   if (req.get('Sec-Fetch-Site') === 'cross-site')
@@ -162,8 +152,10 @@ app.post('/login', (req, res) => {
   if (passwordMatches(req.body.password)) {
     LOGIN_ATTEMPTS.delete(key);
     req.session.loggedIn = true;
-    const target = String(req.body.next || '/');
-    res.redirect(safeRedirect(target));
+    const destination = require('./src/navigation').find(
+      (item) => item.href === req.body.next,
+    );
+    res.redirect(destination ? destination.href : '/');
     return;
   }
   record.count += 1;

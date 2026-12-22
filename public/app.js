@@ -87,7 +87,7 @@ document.getElementById('pause-logs')?.addEventListener('click', (event) => {
   paused = !paused;
   event.currentTarget.textContent = paused ? 'Resume logs' : 'Pause logs';
   event.currentTarget.setAttribute('aria-pressed', String(paused));
-  if (!paused) refresh();
+  if (!paused) void refresh();
 });
 document.getElementById('download-logs')?.addEventListener('click', () => {
   const url = URL.createObjectURL(
@@ -199,12 +199,12 @@ async function refresh() {
   }
 }
 if (connection) {
-  refresh();
+  void refresh();
   setInterval(refresh, log ? 2000 : 5000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       lastStats = 0;
-      refresh();
+      void refresh();
     }
   });
 }
