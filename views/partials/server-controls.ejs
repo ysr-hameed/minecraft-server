@@ -27,7 +27,7 @@
   <button
     class="btn btn-red"
     data-action="stop"
-    <%= !running ? 'disabled' : '' %>
+    <%= !running && !recovery.nextAttemptAt ? 'disabled' : '' %>
   >
     <%- include('icon', { name: 'stop' }) %><span>Stop</span>
   </button>

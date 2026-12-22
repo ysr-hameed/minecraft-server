@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0 — 2026-12-22
+
+- Support the current Bedrock public-IP setting for servers behind NAT.
+
+- Show last and next stable-update checks, latest discovered version and network errors in Settings.
+- Separate the automatic update interval from the page cache and serialize checks and installations.
+- Recover unexpected server exits with exponential backoff and a retry limit; manual Stop cancels pending recovery.
+- Bound asynchronous console-log storage and queued output, with configurable file rotation.
+- Extract recovery and logging into focused modules with regression coverage.
+
 ## 2.1.1 — 2026-12-22
 
 - Restrict post-login redirects to known panel routes and generate world-export archive names independently of request input.

@@ -118,12 +118,36 @@ async function getJson(url) {
   if (!response.ok) throw new Error('Connection lost');
   return response.json();
 }
+function paintAutomation(updates, recovery) {
+  document.querySelectorAll('[data-update]').forEach((node) => {
+    const key = node.dataset.update;
+    const value = updates?.[key];
+    if (key === 'enabled') node.textContent = value ? 'Enabled' : 'Paused';
+    else if (key.endsWith('At')) {
+      node.textContent = value
+        ? new Date(value).toLocaleString()
+        : key === 'nextCheckAt'
+          ? 'Not scheduled'
+          : 'Not checked yet';
+    } else node.textContent = value || 'Not checked yet';
+  });
+  document.querySelectorAll('[data-update-error]').forEach((node) => {
+    node.hidden = !updates?.error;
+    node.textContent = updates?.error
+      ? `Check failed: ${updates.error}. Retrying on the next scheduled check.`
+      : '';
+  });
+  document.querySelectorAll('[data-recovery-message]').forEach((node) => {
+    node.textContent = recovery?.message || '';
+  });
+}
 async function refresh() {
   if (!connection || document.hidden || busy) return;
   busy = true;
   try {
     if (Date.now() - lastStats >= 4500) {
       const data = await getJson('/api/stats');
+      paintAutomation(data.updates, data.recovery);
       lastStats = Date.now();
       connection.textContent = `${data.state} · connected`;
       const dot = document.getElementById('nav-status');
@@ -143,7 +167,7 @@ async function refresh() {
           (node.dataset.action === 'start'
             ? data.running
             : node.dataset.action === 'stop'
-              ? !data.running
+              ? !data.running && !data.recovery?.nextAttemptAt
               : false);
       });
       document.querySelectorAll('[data-server-badge]').forEach((node) => {

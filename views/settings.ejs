@@ -78,6 +78,69 @@
 
   <aside class="stack">
     <article class="card">
+      <span class="eyebrow">Always ready</span>
+      <h2>
+        <%- include('partials/icon', { name: 'refresh' }) %>
+        Automatic care
+      </h2>
+      <p class="sub">
+        Stable updates wait for an empty server and create a backup before
+        installation.
+      </p>
+      <dl class="info-list compact">
+        <div>
+          <dt>Stable updates</dt>
+          <dd data-update="enabled">
+            <%= updates.enabled ? 'Enabled' : 'Paused' %>
+          </dd>
+        </div>
+        <div>
+          <dt>Check interval</dt>
+          <dd>
+            Every
+            <%= updates.intervalSeconds / 60 %>
+            minutes
+          </dd>
+        </div>
+        <div>
+          <dt>Last check</dt>
+          <dd data-update="checkedAt">
+            <%= updates.checkedAt || 'Not checked yet' %>
+          </dd>
+        </div>
+        <div>
+          <dt>Next check</dt>
+          <dd data-update="nextCheckAt">
+            <%= updates.nextCheckAt || 'Not scheduled' %>
+          </dd>
+        </div>
+        <div>
+          <dt>Latest stable</dt>
+          <dd data-update="latestVersion">
+            <%= updates.latestVersion || 'Not checked yet' %>
+          </dd>
+        </div>
+        <div>
+          <dt>Crash recovery</dt>
+          <dd><%= recovery.enabled ? 'Enabled' : 'Disabled' %></dd>
+        </div>
+        <div>
+          <dt>Console storage</dt>
+          <dd><%= logLimit %></dd>
+        </div>
+      </dl>
+      <p class="sub" data-update-error <%= updates.error ? '' : 'hidden' %>>
+        <%= updates.error || '' %>
+      </p>
+      <p class="sub" data-recovery-message><%= recovery.message %></p>
+      <p class="sub">
+        Recovery backs off between attempts and stops after
+        <%= recovery.maxAttempts %>
+        retries. Use Stop to cancel a scheduled restart, or Start to reset the
+        retry limit.
+      </p>
+    </article>
+    <article class="card">
       <span class="eyebrow">Minecraft compatibility</span>
       <h2>Bedrock version</h2>
       <form method="POST" action="/server/check-update">

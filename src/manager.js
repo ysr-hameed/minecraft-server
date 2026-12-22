@@ -5,6 +5,8 @@ const fsp = require('fs/promises');
 const path = require('path');
 const { spawn } = require('child_process');
 const releasesApi = require('./releases');
+const CrashRecovery = require('./recovery');
+const ConsoleLog = require('./console-log');
 
 const config = require('./config');
 const stats = require('./stats');
@@ -50,6 +52,7 @@ const DEFAULT_PROPERTIES = () => ({
   'server-port': String(config.serverPort),
   'server-portv6': String(config.serverPortV6),
   transport: config.transport,
+  'server-public-ip': config.publicIp,
   'server-udp-ports': config.udpPorts || String(config.serverPortV6),
   'enable-lan-visibility': 'true',
   'view-distance': String(config.viewDistance),
@@ -91,6 +94,7 @@ class BedrockManager extends EventEmitter {
     this.running = false;
     this.startedAt = null;
     this.stopping = false;
+    this.lifecycleGeneration = 0;
     this.logs = [];
     this.logStream = null;
     this.online = new Map();
@@ -111,6 +115,21 @@ class BedrockManager extends EventEmitter {
     this._exitResolve = null;
     this._dailyTimer = null;
     this._updateTimer = null;
+    this.updateCheckPromise = null;
+    this.nextUpdateCheckAt = null;
+    this.recovery = new CrashRecovery({
+      enabled: config.autoRestart,
+      delayMs: config.restartDelay,
+      maxAttempts: config.restartAttempts,
+      restart: () => this.start({ recovery: true }),
+      canRestart: () =>
+        !this.running &&
+        !this.stopping &&
+        !this.startPromise &&
+        !this.installPromise &&
+        !this.backupPromise &&
+        !this.shuttingDown,
+    });
     this._loadState();
     this._loadXuids();
   }
@@ -169,27 +188,16 @@ class BedrockManager extends EventEmitter {
     this.logs.push(entry);
     if (this.logs.length > config.consoleLines)
       this.logs.splice(0, this.logs.length - config.consoleLines);
-    if (this.logStream) {
-      try {
-        this.logStream.write(`${entry}\n`);
-      } catch {
-        /* ignore */
-      }
-    }
+    this.logStream?.write(entry);
     this.emit('line', entry);
   }
 
   _openLogStream() {
-    if (this.logStream) this.logStream.end();
-    try {
-      const file = path.join(config.logDir, 'console.log');
-      this.logStream = fs.createWriteStream(file, { flags: 'a' });
-      this.logStream.on('error', () => {
-        this.logStream = null;
-      });
-    } catch {
-      this.logStream = null;
-    }
+    if (this.logStream && !this.logStream.closed) return;
+    this.logStream = new ConsoleLog(path.join(config.logDir, 'console.log'), {
+      maxBytes: config.logMaxBytes,
+      archives: config.logArchives,
+    });
   }
 
   installedVersion() {
@@ -479,6 +487,8 @@ class BedrockManager extends EventEmitter {
         updates['server-port'] = String(config.serverPort);
       if (!current['server-portv6'])
         updates['server-portv6'] = String(config.serverPortV6);
+      if (config.publicIp && current['server-public-ip'] !== config.publicIp)
+        updates['server-public-ip'] = config.publicIp;
       if (config.transport === 'nethernet') {
         const desiredUdp = config.udpPorts || String(config.serverPortV6);
         if (!current['server-udp-ports'])
@@ -500,7 +510,8 @@ class BedrockManager extends EventEmitter {
       await fsp.writeFile(permissions, '[]\n');
   }
 
-  async start() {
+  async start({ recovery = false } = {}) {
+    if (!recovery) this.recovery.cancel(true);
     if (this.shuttingDown)
       return { ok: false, message: 'Panel is shutting down' };
     if (this.installPromise)
@@ -509,12 +520,15 @@ class BedrockManager extends EventEmitter {
         message: 'An update is in progress. Follow its progress in Settings.',
       };
     if (this.startPromise) return this.startPromise;
+    const generation = this.lifecycleGeneration;
     try {
       await this.ensureBinary();
     } catch (error) {
       return { ok: false, message: `Cannot start: ${error.message}` };
     }
     if (this.startPromise) return this.startPromise;
+    if (generation !== this.lifecycleGeneration)
+      return { ok: false, message: 'Start cancelled' };
     this.startPromise = this._start().finally(() => {
       this.startPromise = null;
     });
@@ -522,6 +536,7 @@ class BedrockManager extends EventEmitter {
   }
 
   async _start() {
+    const generation = this.lifecycleGeneration;
     if (this.running || this.stopping)
       return { ok: true, message: 'Server is already running' };
     try {
@@ -531,6 +546,8 @@ class BedrockManager extends EventEmitter {
       return { ok: false, message: `Cannot start: ${error.message}` };
     }
     await this._ensureServerFiles();
+    if (this.shuttingDown || generation !== this.lifecycleGeneration)
+      return { ok: false, message: 'Start cancelled' };
     this.unavailable = null;
     this._openLogStream();
     this._appendLog(
@@ -571,14 +588,17 @@ class BedrockManager extends EventEmitter {
     });
     this._exited = exited;
 
-    child.on('error', (error) => {
-      this._appendLog(`[panel] Failed to launch server: ${error.message}`);
-      this.running = false;
-      if (this._readyResolve) this._readyResolve(false);
-      if (this._exitResolve) this._exitResolve();
-    });
-
-    child.on('exit', (code, signal) => {
+    let processFinished = false;
+    const finishProcess = (code, signal) => {
+      if (processFinished) return;
+      processFinished = true;
+      const unexpected =
+        !this.stopping &&
+        !this.shuttingDown &&
+        !this.installPromise &&
+        !this.backupPromise;
+      const stable =
+        this.startedAt && Date.now() - this.startedAt.getTime() >= 300000;
       this._appendLog(
         `[panel] Server process exited (code ${code ?? 'null'}, signal ${signal ?? 'none'})`,
       );
@@ -589,8 +609,18 @@ class BedrockManager extends EventEmitter {
       this.online.clear();
       if (this._readyResolve) this._readyResolve(false);
       if (this._exitResolve) this._exitResolve();
+      if (unexpected) {
+        this.recovery.schedule(stable);
+        this._appendLog(`[panel] ${this.recovery.message}`);
+      }
       this.emit('exit', { code, signal });
+    };
+
+    child.on('error', (error) => {
+      this._appendLog(`[panel] Failed to launch server: ${error.message}`);
+      finishProcess(null, null);
     });
+    child.on('exit', finishProcess);
 
     let readyTimer;
     const started = await Promise.race([
@@ -623,6 +653,8 @@ class BedrockManager extends EventEmitter {
   }
 
   async stop({ reason = 'manual' } = {}) {
+    this.lifecycleGeneration++;
+    this.recovery.cancel();
     if (!this.running || !this.child)
       return { ok: true, message: 'Server is already stopped' };
     this.stopping = true;
@@ -734,6 +766,8 @@ class BedrockManager extends EventEmitter {
       running: this.running,
       installing: Boolean(this.installPromise),
       install: this.installStatus,
+      updates: this.updateStatus(),
+      recovery: this.recovery.status(),
       state: this.installPromise
         ? 'Updating'
         : this.stopping
@@ -742,7 +776,9 @@ class BedrockManager extends EventEmitter {
             ? 'Starting'
             : this.running
               ? 'Online'
-              : 'Offline',
+              : this.recovery.nextAttemptAt
+                ? 'Recovering'
+                : 'Offline',
       pid: this.child?.pid || null,
       uptime: this.startedAt
         ? formatDuration(Date.now() - this.startedAt.getTime())
@@ -884,17 +920,75 @@ class BedrockManager extends EventEmitter {
     };
   }
 
+  updateStatus() {
+    return {
+      enabled: this.autoUpdateEnabled(),
+      checking: Boolean(this.updateCheckPromise),
+      intervalSeconds: config.updateCheckInterval / 1000,
+      nextCheckAt: this.autoUpdateEnabled() ? this.nextUpdateCheckAt : null,
+      ...(this.state.updateCheck || {}),
+    };
+  }
+
+  async checkForUpdates() {
+    if (this.updateCheckPromise) return this.updateCheckPromise;
+    this.updateCheckPromise = (async () => {
+      const checkedAt = new Date().toISOString();
+      try {
+        const releases = await this.latestRelease(true);
+        this.state.updateCheck = {
+          checkedAt,
+          lastSuccessAt: checkedAt,
+          latestVersion: releases.latest.version,
+          error: null,
+        };
+        return releases;
+      } catch (error) {
+        this.state.updateCheck = {
+          ...this.state.updateCheck,
+          checkedAt,
+          error: error.message,
+        };
+        throw error;
+      } finally {
+        this._saveState();
+      }
+    })().finally(() => {
+      this.updateCheckPromise = null;
+    });
+    return this.updateCheckPromise;
+  }
+
   async autoUpdateIfNeeded() {
     if (
       !this.autoUpdateEnabled() ||
+      this.autoUpdatePromise ||
       this.installPromise ||
       this.startPromise ||
+      this.stopping ||
       this.backupPromise ||
       this.shuttingDown
     )
       return;
+    this.autoUpdatePromise = this._autoUpdate().finally(() => {
+      this.autoUpdatePromise = null;
+    });
+    return this.autoUpdatePromise;
+  }
+
+  async _autoUpdate() {
     try {
-      const releases = await this.latestRelease(true);
+      const releases = await this.checkForUpdates();
+      // The request may finish after someone disables updates or starts maintenance.
+      if (
+        !this.autoUpdateEnabled() ||
+        this.shuttingDown ||
+        this.startPromise ||
+        this.stopping ||
+        this.backupPromise ||
+        this.installPromise
+      )
+        return;
       const installed = this.installedVersion();
       if (
         releases.latest &&
@@ -1538,31 +1632,29 @@ class BedrockManager extends EventEmitter {
 
   startUpdateScheduler() {
     if (this._updateTimer) return;
-    this._updateTimer = setInterval(
-      () => {
-        this.autoUpdateIfNeeded().catch((error) =>
-          this._appendLog(`[panel] Update check failed: ${error.message}`),
-        );
-      },
-      Math.min(config.versionCacheTtl, 15 * 60 * 1000),
-    );
+    this.nextUpdateCheckAt = new Date(
+      Date.now() + config.updateCheckInterval,
+    ).toISOString();
+    this._updateTimer = setInterval(() => {
+      this.nextUpdateCheckAt = new Date(
+        Date.now() + config.updateCheckInterval,
+      ).toISOString();
+      this.autoUpdateIfNeeded().catch((error) =>
+        this._appendLog(`[panel] Update check failed: ${error.message}`),
+      );
+    }, config.updateCheckInterval);
   }
 
   async shutdown() {
     this.shuttingDown = true;
+    this.recovery.cancel();
     this.downloadController?.abort();
     if (this.installPromise) await this.installPromise.catch(() => {});
     clearTimeout(this._initialDailyTimer);
     clearInterval(this._dailyTimer);
     clearInterval(this._updateTimer);
     if (this.running) await this.stop({ reason: 'panel shutdown' });
-    if (this.logStream) {
-      try {
-        this.logStream.end();
-      } catch {
-        /* ignore */
-      }
-    }
+    if (this.logStream) await this.logStream.end();
   }
 }
 

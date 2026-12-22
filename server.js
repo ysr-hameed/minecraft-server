@@ -102,6 +102,7 @@ app.use((req, res, next) => {
   res.locals.formatBytes = formatBytes;
   res.locals.currentPath = req.path;
   res.locals.navigation = require('./src/navigation');
+  res.locals.recovery = manager.recovery.status();
   res.locals.version = require('./package.json').version;
   next();
 });
@@ -320,7 +321,7 @@ app.post('/server/version', (req, res) =>
 app.post(
   '/server/check-update',
   wrap(async (req, res) => {
-    const releases = await manager.latestRelease(true);
+    const releases = await manager.checkForUpdates();
     flash(req, 'success', `Latest stable release: ${releases.latest.version}`);
     res.redirect('/settings');
   }),
@@ -514,6 +515,8 @@ app.get(
     );
     res.render('settings', {
       active: 'settings',
+      updates: manager.updateStatus(),
+      logLimit: `${config.logMaxBytes / 1024 / 1024} MB × ${config.logArchives + 1} files`,
       props,
       fieldGroups: FIELD_GROUPS,
       extraProperties,

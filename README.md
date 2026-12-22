@@ -10,7 +10,10 @@ A small, self-hosted control panel for the **official Minecraft Bedrock Dedicate
 
 - Start, stop and restart Bedrock with live CPU, memory, storage and player counts.
 - Discover stable and preview releases directly from Mojang. Download before stopping the server, back up before installation, and restore the previous files if an update fails to start.
-- Automatically update to a **newer stable** release when no players are connected. It checks every 15 minutes (or the configured shorter cache interval), rechecks occupancy after download, and never automatically downgrades a preview build.
+- Automatically update to a **newer stable** release when no players are connected. It checks every 15 minutes by default (`MC_UPDATE_CHECK_INTERVAL`), rechecks occupancy after download, and never automatically downgrades a preview build.
+- See the last update check, next scheduled check and discovery errors in Settings.
+- Recover from unexpected crashes with bounded, increasing retry delays. Intentional stops stay stopped.
+- Rotate console logs automatically (40 MB total by default) and bound the pending write buffer.
 - View update phases and failures in the panel. Search, pause and download console logs.
 - Create, import, activate and export worlds; manage players and edit server settings.
 - Create local backups, restore them, and optionally copy archives to S3-compatible storage.
@@ -75,35 +78,46 @@ In **Play → Servers → Add Server**, enter your VPS public address and the co
 | NetherNet gameplay (`server-udp-ports`) | UDP 19133 | Allow the configured public and internal port |
 | Legacy RakNet                           | UDP 19132 | Only for builds configured to use RakNet      |
 
-For a public VPS behind NAT, set `MC_UDP_PORTS=YOUR_PUBLIC_IPV4:19133:19133`. Use an IPv4 address, not a hostname. Apply matching rules in both your host firewall and cloud firewall. The deployment script opens TCP 19132 and UDP 19132/19133. Keep the Minecraft client compatible with the installed build.
+For a public VPS behind NAT, set `MC_PUBLIC_IP=YOUR_PUBLIC_IPV4` and `MC_UDP_PORTS=19133:19133`. Use an IPv4 address, not a hostname. Apply matching rules in both your host firewall and cloud firewall. The deployment script opens TCP 19132 and UDP 19132/19133. Keep the Minecraft client compatible with the installed build.
 
 ## Configuration
 
 Copy `.env.example` and edit it. Relative storage paths resolve from the working directory; the example works directly in a checkout. Do not commit `.env`, session secrets, server identities, backups or worlds.
 
-| Variable                               | Default                | Purpose                                                                           |
-| -------------------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
-| `MC_PANEL_PASSWORD`                    | required               | Unique administration password; known defaults are rejected                       |
-| `SECRET_KEY`                           | private generated file | Session signing secret; when absent it persists in `runtime/session-secret`       |
-| `MC_PANEL_HOST` / `MC_PANEL_PORT`      | `0.0.0.0` / `5000`     | Panel listen address                                                              |
-| `MC_TRUST_PROXY`                       | `false`                | Trust one reverse-proxy hop; restrict direct access when enabled                  |
-| `MC_SECURE_COOKIES`                    | `false`                | Require HTTPS cookies                                                             |
-| `MC_SERVER_DIR`                        | `./bedrock_server`     | Server files and worlds                                                           |
-| `MC_BACKUP_DIR`                        | `./backups`            | Backup archives                                                                   |
-| `MC_RUNTIME_DIR`                       | `./runtime`            | Installed version, player IDs, preferences, session secret                        |
-| `MC_UPLOAD_DIR` / `MC_LOG_DIR`         | `./uploads` / `./logs` | Temporary archives and console log                                                |
-| `MC_AUTO_START`                        | `true`                 | Start Minecraft when the panel starts                                             |
-| `MC_AUTO_UPDATE`                       | `true`                 | Initial auto-update preference; the setting saved in the UI takes precedence      |
-| `MC_VERSION_CACHE_TTL`                 | `21600`                | Release cache lifetime, seconds; update checks run at most 15 minutes apart       |
-| `MC_STOP_TIMEOUT` / `MC_START_TIMEOUT` | `30` / `90`            | Graceful-stop / readiness timeouts, seconds                                       |
-| `BACKUP_HOUR`                          | `3`                    | Daily backup after this hour in the server's local timezone                       |
-| `MC_MAX_UPLOAD_MB`                     | `1024`                 | Compressed upload limit; extracted archives are limited to 4 GB / 100,000 entries |
-| `MC_TRANSPORT`                         | `nethernet`            | Initial network transport                                                         |
-| `MC_UDP_PORTS`                         | `19133`                | Gameplay mapping; use the public IP form on a VPS                                 |
+| Variable                                   | Default                | Purpose                                                                                    |
+| ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------ |
+| `MC_PANEL_PASSWORD`                        | required               | Unique administration password; known defaults are rejected                                |
+| `SECRET_KEY`                               | private generated file | Session signing secret; when absent it persists in `runtime/session-secret`                |
+| `MC_PANEL_HOST` / `MC_PANEL_PORT`          | `0.0.0.0` / `5000`     | Panel listen address                                                                       |
+| `MC_TRUST_PROXY`                           | `false`                | Trust one reverse-proxy hop; restrict direct access when enabled                           |
+| `MC_SECURE_COOKIES`                        | `false`                | Require HTTPS cookies                                                                      |
+| `MC_SERVER_DIR`                            | `./bedrock_server`     | Server files and worlds                                                                    |
+| `MC_BACKUP_DIR`                            | `./backups`            | Backup archives                                                                            |
+| `MC_RUNTIME_DIR`                           | `./runtime`            | Installed version, player IDs, preferences, session secret                                 |
+| `MC_UPLOAD_DIR` / `MC_LOG_DIR`             | `./uploads` / `./logs` | Temporary archives and console log                                                         |
+| `MC_AUTO_START`                            | `true`                 | Start Minecraft when the panel starts                                                      |
+| `MC_AUTO_UPDATE`                           | `true`                 | Initial auto-update preference; the setting saved in the UI takes precedence               |
+| `MC_VERSION_CACHE_TTL`                     | `21600`                | Release cache lifetime for page requests, seconds                                          |
+| `MC_UPDATE_CHECK_INTERVAL`                 | `900`                  | Automatic stable-update polling, seconds (60–86400)                                        |
+| `MC_AUTO_RESTART`                          | `true`                 | Recover after unexpected process exits; intentional stops cancel recovery                  |
+| `MC_RESTART_DELAY` / `MC_RESTART_ATTEMPTS` | `30` / `5`             | Initial retry delay in seconds (10–300), retry limit (1–10); delay doubles up to 5 minutes |
+| `MC_LOG_MAX_MB` / `MC_LOG_ARCHIVES`        | `10` / `3`             | Per-file limit (1–100 MB) and rotated archives (1–10), plus the current console log        |
+| `MC_STOP_TIMEOUT` / `MC_START_TIMEOUT`     | `30` / `90`            | Graceful-stop / readiness timeouts, seconds                                                |
+| `BACKUP_HOUR`                              | `3`                    | Daily backup after this hour in the server's local timezone                                |
+| `MC_MAX_UPLOAD_MB`                         | `1024`                 | Compressed upload limit; extracted archives are limited to 4 GB / 100,000 entries          |
+| `MC_TRANSPORT`                             | `nethernet`            | Initial network transport                                                                  |
+| `MC_PUBLIC_IP`                             | empty                  | Public IP advertised by current Bedrock builds behind NAT                                  |
+| `MC_UDP_PORTS`                             | `19133`                | Gameplay mapping; use the public IP form on a VPS                                          |
 
 More initial gameplay defaults are in `.env.example`. Existing `server.properties` is kept during updates. Set `MC_UDP_PORTS` carefully: an explicit environment mapping is reapplied when starting the server.
 
 ### Backups and updates
+
+Stable release checks run at panel startup and on the configured interval while automatic updates are enabled. A check failure leaves the existing server intact and retries on the next interval. Settings shows the last attempt, next scheduled check, and latest discovered stable version. The schedule is polling, so releases are not installed instantly when Mojang publishes them. Busy maintenance or connected players defer installation; the server checks again on a later interval. Preview versions remain manual.
+
+Crash recovery waits 30, 60, 120, 240 and 300 seconds by default. Five minutes of uptime resets the retry budget on the next unexpected exit. After the limit, inspect Console and press Start to try again. Stop cancels a pending restart, including while the server is offline. Recovery does not interrupt backups, installation or shutdown. `MC_AUTO_START` separately controls startup when the panel itself restarts.
+
+Console writes are asynchronous. Logs rotate to `console.log.1` through `.3`; an oversized legacy log is reduced to its newest configured-size tail on the next write. During excessive output, pending writes are bounded to 1 MB and additional disk-log entries can be dropped. Backup archives and Minecraft-generated content logs are not automatically pruned.
 
 Backups briefly stop Minecraft for a consistent LevelDB snapshot, then restart it if it was running. Daily backups wait for an empty server and retry after failures. Manual backups may disconnect players; the UI asks first. Restore creates a safety backup and leaves Minecraft stopped for review. Stop Minecraft before exporting a world or changing files through the file manager.
 
