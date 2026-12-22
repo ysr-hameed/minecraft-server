@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..');
 require('dotenv').config({ path: path.join(ROOT, '.env') });
@@ -20,10 +21,18 @@ function int(name, fallback) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-const SERVER_DIR = path.resolve(env('MC_SERVER_DIR', path.join(ROOT, 'bedrock_server')));
-const BACKUP_DIR = path.resolve(env('MC_BACKUP_DIR', path.join(ROOT, 'backups')));
-const UPLOAD_DIR = path.resolve(env('MC_UPLOAD_DIR', path.join(ROOT, 'uploads')));
-const RUNTIME_DIR = path.resolve(env('MC_RUNTIME_DIR', path.join(ROOT, 'runtime')));
+const SERVER_DIR = path.resolve(
+  env('MC_SERVER_DIR', path.join(ROOT, 'bedrock_server')),
+);
+const BACKUP_DIR = path.resolve(
+  env('MC_BACKUP_DIR', path.join(ROOT, 'backups')),
+);
+const UPLOAD_DIR = path.resolve(
+  env('MC_UPLOAD_DIR', path.join(ROOT, 'uploads')),
+);
+const RUNTIME_DIR = path.resolve(
+  env('MC_RUNTIME_DIR', path.join(ROOT, 'runtime')),
+);
 const LOG_DIR = path.resolve(env('MC_LOG_DIR', path.join(ROOT, 'logs')));
 const PUBLIC_DIR = path.join(ROOT, 'public');
 
@@ -38,8 +47,10 @@ const config = {
   viewsDir: path.join(ROOT, 'views'),
   panelHost: env('MC_PANEL_HOST', '0.0.0.0'),
   panelPort: int('MC_PANEL_PORT', 5000),
-  panelPassword: env('MC_PANEL_PASSWORD', 'admin123'),
-  secretKey: env('SECRET_KEY', 'slyxpanel-change-this-secret'),
+  panelPassword: env('MC_PANEL_PASSWORD', ''),
+  secretKey: env('SECRET_KEY', ''),
+  trustProxy: bool('MC_TRUST_PROXY', false),
+  secureCookies: bool('MC_SECURE_COOKIES', false),
   maxUploadMb: int('MC_MAX_UPLOAD_MB', 1024),
   stopTimeout: int('MC_STOP_TIMEOUT', 30),
   startTimeout: int('MC_START_TIMEOUT', 90),
@@ -69,11 +80,33 @@ const config = {
     secretAccessKey: env('AWS_SECRET_ACCESS_KEY', ''),
     prefix: env('AWS_BACKUP_PREFIX', 'minecraft-backups'),
   },
-  officialLinksApi: 'https://net-secondary.web.minecraft-services.net/api/v1.0/download/links',
+  officialLinksApi:
+    'https://net-secondary.web.minecraft-services.net/api/v1.0/download/links',
 };
 
-for (const dir of [config.serverDir, config.backupDir, config.uploadDir, config.runtimeDir, config.logDir]) {
+for (const dir of [
+  config.serverDir,
+  config.backupDir,
+  config.uploadDir,
+  config.runtimeDir,
+  config.logDir,
+]) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
+if (
+  !config.secretKey ||
+  [
+    'slyxpanel-change-this-secret',
+    'replace-with-a-long-random-secret',
+  ].includes(config.secretKey)
+) {
+  const secretFile = path.join(config.runtimeDir, 'session-secret');
+  try {
+    config.secretKey = fs.readFileSync(secretFile, 'utf8').trim();
+  } catch {
+    config.secretKey = crypto.randomBytes(48).toString('hex');
+    fs.writeFileSync(secretFile, config.secretKey, { mode: 0o600 });
+  }
+}
 module.exports = config;

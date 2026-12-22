@@ -1,158 +1,158 @@
-# SlyxPanel — Official Minecraft Bedrock Server + Node.js Panel
+# SlyxPanel
 
-A Node.js control panel for the **official Mojang Bedrock Dedicated Server (BDS)**. It always installs the latest official Linux build, so the server version matches current Minecraft Bedrock clients.
+A small, self-hosted control panel for the **official Minecraft Bedrock Dedicated Server**. Manage your server, worlds, players and backups from a phone or desktop. Built with Node.js, Express, EJS and plain CSS/JavaScript — no database, frontend build or external font requests. Manrope and Public Sans are served locally under their included SIL Open Font Licenses.
 
-The old PocketMine-Axolotl setup only supported Bedrock 1.26.60 (protocol 2225). Current clients are on 1.26.62.x, and PocketMine's NetherNet transport needs extra UDP ports. That is why nobody could join. This version fixes both problems:
+[![Tests](https://github.com/ysr-hameed/minecraft-server/actions/workflows/ci.yml/badge.svg)](https://github.com/ysr-hameed/minecraft-server/actions/workflows/ci.yml)
 
-- Official `bedrock_server` from `minecraft.net` (latest stable automatically)
-- NetherNet transport with a **fixed** public UDP gameplay port (`19132`) so the firewall can pass it
-- `TCP 19132` (NetherNet signaling) and `UDP 19132` (gameplay), both opened by `deploy_vps.sh`
-- Node.js panel with systemd service, no Python, no PHP, no Docker required
+![SlyxPanel server overview](docs/screenshots/overview-desktop.png)
 
-## Features
+## What it does
 
-- Dashboard with status, CPU, RAM, disk, uptime, players and version
-- Start / stop / restart with graceful world save
-- Live console with command input and quick commands
-- Players: allow list, operators, bans, kicks (official Bedrock commands)
-- Worlds: activate, create, upload ZIP, download ZIP, delete
-- Backups: manual + daily, `save hold` / `save resume` consistency, restore and download
-- Optional S3-compatible backup upload (Neon, AWS, MinIO, ...)
-- Settings editor for `server.properties`
-- File manager for the whole `bedrock_server/` folder
-- Version switcher fed by Mojang's official download API
-- Automatic update check and optional automatic install when idle
+- Start, stop and restart Bedrock with live CPU, memory, storage and player counts.
+- Discover stable and preview releases directly from Mojang. Download before stopping the server, back up before installation, and restore the previous files if an update fails to start.
+- Automatically update to a **newer stable** release when no players are connected. It checks every 15 minutes (or the configured shorter cache interval), rechecks occupancy after download, and never automatically downgrades a preview build.
+- View update phases and failures in the panel. Search, pause and download console logs.
+- Create, import, activate and export worlds; manage players and edit server settings.
+- Create local backups, restore them, and optionally copy archives to S3-compatible storage.
+- Use a responsive interface with keyboard focus, mobile navigation and copyable server addresses.
 
-## VPS deployment (Ubuntu / Debian)
+This is for **Bedrock Edition**, not Java Edition. SlyxPanel is an independent project, not an official Mojang or Microsoft product. Minecraft server binaries are downloaded from Mojang and are **not included or covered by this repository's MIT license**. Read and accept the [Minecraft EULA](https://www.minecraft.net/eula) and [download terms](https://www.minecraft.net/en-us/download/server/bedrock) before installing the server.
+
+## Requirements
+
+- Linux **x86-64** for the official Bedrock binary. Ubuntu 22.04 or newer is the deployment target; ARM VPSes cannot run the official binary natively.
+- Node.js **22 or newer**, `curl`, `zip`, `unzip`, and outbound HTTPS.
+- Memory and disk for your world, the panel, and backups. An update temporarily holds the old and new installations plus the downloaded archive. Keep several GB free and size RAM for your players and world.
+- A compatible Bedrock client. Preview builds may require preview clients and can upgrade worlds irreversibly.
+
+## Quick start
 
 ```bash
-git clone https://github.com/ysr-hameed/minecraft-server.git ~/minecraft-panel
-cd ~/minecraft-panel
+git clone https://github.com/ysr-hameed/minecraft-server.git
+cd minecraft-server
+sudo apt-get install -y curl zip unzip
+npm ci --omit=optional
+cp .env.example .env
+# Edit .env: set a unique MC_PANEL_PASSWORD and SECRET_KEY.
+# Generate a signing secret with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+nano .env
+npm start
+```
+
+On first start the panel downloads the official stable server. To prepare it separately, stop any running panel first and run `npm run install-bds`. Use `npm run install-bds -- --check` to check the current official version without installing it.
+
+Open `http://127.0.0.1:5000`. On a remote VPS, prefer an SSH tunnel or an HTTPS reverse proxy for the administration panel:
+
+```bash
+ssh -L 5000:127.0.0.1:5000 ubuntu@YOUR_VPS_IP
+```
+
+For a tunnel-only panel, set `MC_PANEL_HOST=127.0.0.1`. For a single trusted HTTPS reverse proxy, set `MC_TRUST_PROXY=true` and `MC_SECURE_COOKIES=true`, and bind the panel to loopback so clients cannot bypass that proxy. Do not expose an administration password over public HTTP.
+
+## Ubuntu VPS installer
+
+From your checkout, run:
+
+```bash
 bash deploy_vps.sh
 ```
 
-The script installs Node.js 22, npm dependencies, the latest official Bedrock server, firewall rules and the `minecraft-panel` systemd service. It generates a random panel password on first run and prints it.
-
-Open in your cloud provider's security list / firewall:
-
-| Port | Protocol | Purpose |
-| --- | --- | --- |
-| `5000` | TCP | Web panel |
-| `19132` | TCP | NetherNet signaling |
-| `19133` | UDP | NetherNet gameplay (recommended) |
-| `19132` | UDP | Optional RakNet/legacy gameplay |
-
-Then open `http://<VPS_PUBLIC_IP>:5000` and add the server in Minecraft Bedrock:
-
-```text
-Address: <VPS_PUBLIC_IP>
-Port:    19132
-```
-
-The Minecraft client must be the same version as the server. The panel installs the latest official build automatically, so keep clients updated.
-
-## Manual run
-
-```bash
-sudo apt install -y curl zip unzip
-npm install
-node scripts/install-bds.js
-cp .env.example .env
-nano .env
-node server.js
-```
-
-## Configuration (` .env`)
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `MC_PANEL_PASSWORD` | `admin123` | Web panel password — change it |
-| `SECRET_KEY` | generated | Session signing secret |
-| `MC_PANEL_PORT` | `5000` | Panel HTTP port |
-| `MC_SERVER_DIR` | `./bedrock_server` | Official server files and worlds |
-| `MC_BACKUP_DIR` | `./backups` | Backup archives |
-| `MC_SERVER_PORT` | `19132` | NetherNet signaling/TCP port |
-| `MC_SERVER_PORT_V6` | `19133` | Bedrock IPv6 port (ignored by NetherNet) |
-| `MC_UDP_PORTS` | empty | NetherNet gameplay UDP mapping, e.g. `203.0.113.10:19133:19133` |
-| `MC_TRANSPORT` | `nethernet` | Required by current official BDS builds |
-| `MC_AUTO_UPDATE` | `true` | Check/install newest official build |
-| `MC_AUTO_START` | `true` | Start the server with the panel |
-| `BACKUP_HOUR` | `3` | Daily backup hour (0–23) |
-
-Optional S3 copies:
-
-```dotenv
-AWS_BUCKET_NAME=assets
-AWS_ENDPOINT_URL_S3=https://your-endpoint.storage.example.com
-AWS_ACCESS_KEY_ID=...
-AWS_SECRET_ACCESS_KEY=...
-AWS_REGION=us-east-2
-```
-
-Install the optional dependency with `npm install @aws-sdk/client-s3`. Backups always work locally without it.
-
-## systemd
-
-`deploy_vps.sh` creates `/etc/systemd/system/minecraft-panel.service`.
+The script installs system packages and Node.js 22 when needed, stops an existing panel, installs locked dependencies, creates credentials only if `.env` is absent, downloads Bedrock, and creates `minecraft-panel.service`. It preserves an existing `.env`. Review the script before running it; it changes systemd and local firewall rules. It does not configure your cloud provider's firewall or HTTPS.
 
 ```bash
 sudo systemctl status minecraft-panel
-sudo systemctl restart minecraft-panel
 sudo journalctl -u minecraft-panel -f
 ```
 
-The panel manages `bedrock_server` as a child process and stops it gracefully on `SIGTERM`.
+## Connect from Minecraft
 
-## NetherNet on a VPS
+In **Play → Servers → Add Server**, enter your VPS public address and the configured `server-port` (default `19132`). Use the actual transport in `server.properties`:
 
-Official Bedrock Dedicated Server **1.26.62.1 and newer only support NetherNet**. RakNet is rejected with:
+| Setting                                 | Default   | Network rule                                  |
+| --------------------------------------- | --------- | --------------------------------------------- |
+| Panel                                   | TCP 5000  | Prefer private access or an HTTPS proxy       |
+| NetherNet signaling (`server-port`)     | TCP 19132 | Allow to the server                           |
+| NetherNet gameplay (`server-udp-ports`) | UDP 19133 | Allow the configured public and internal port |
+| Legacy RakNet                           | UDP 19132 | Only for builds configured to use RakNet      |
 
-```text
-Your current connection type is not set to NetherNet.
-In this release, NetherNet is the only supported transport type.
-```
+For a public VPS behind NAT, set `MC_UDP_PORTS=YOUR_PUBLIC_IPV4:19133:19133`. Use an IPv4 address, not a hostname. Apply matching rules in both your host firewall and cloud firewall. The deployment script opens TCP 19132 and UDP 19132/19133. Keep the Minecraft client compatible with the installed build.
 
-NetherNet works in two phases:
+## Configuration
 
-1. The client connects to `server-port` over **TCP** for the HTTP signaling handshake.
-2. Both sides negotiate a **UDP** connection for gameplay.
+Copy `.env.example` and edit it. Relative storage paths resolve from the working directory; the example works directly in a checkout. Do not commit `.env`, session secrets, server identities, backups or worlds.
 
-By default BDS lets the OS choose a random UDP port for gameplay. On a VPS the firewall does not allow that random port, so the server appears online, then the client fails with **`Door` / `InitialConnection-83`**. This panel sets:
+| Variable                               | Default                | Purpose                                                                           |
+| -------------------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `MC_PANEL_PASSWORD`                    | required               | Unique administration password; known defaults are rejected                       |
+| `SECRET_KEY`                           | private generated file | Session signing secret; when absent it persists in `runtime/session-secret`       |
+| `MC_PANEL_HOST` / `MC_PANEL_PORT`      | `0.0.0.0` / `5000`     | Panel listen address                                                              |
+| `MC_TRUST_PROXY`                       | `false`                | Trust one reverse-proxy hop; restrict direct access when enabled                  |
+| `MC_SECURE_COOKIES`                    | `false`                | Require HTTPS cookies                                                             |
+| `MC_SERVER_DIR`                        | `./bedrock_server`     | Server files and worlds                                                           |
+| `MC_BACKUP_DIR`                        | `./backups`            | Backup archives                                                                   |
+| `MC_RUNTIME_DIR`                       | `./runtime`            | Installed version, player IDs, preferences, session secret                        |
+| `MC_UPLOAD_DIR` / `MC_LOG_DIR`         | `./uploads` / `./logs` | Temporary archives and console log                                                |
+| `MC_AUTO_START`                        | `true`                 | Start Minecraft when the panel starts                                             |
+| `MC_AUTO_UPDATE`                       | `true`                 | Initial auto-update preference; the setting saved in the UI takes precedence      |
+| `MC_VERSION_CACHE_TTL`                 | `21600`                | Release cache lifetime, seconds; update checks run at most 15 minutes apart       |
+| `MC_STOP_TIMEOUT` / `MC_START_TIMEOUT` | `30` / `90`            | Graceful-stop / readiness timeouts, seconds                                       |
+| `BACKUP_HOUR`                          | `3`                    | Daily backup after this hour in the server's local timezone                       |
+| `MC_MAX_UPLOAD_MB`                     | `1024`                 | Compressed upload limit; extracted archives are limited to 4 GB / 100,000 entries |
+| `MC_TRANSPORT`                         | `nethernet`            | Initial network transport                                                         |
+| `MC_UDP_PORTS`                         | `19133`                | Gameplay mapping; use the public IP form on a VPS                                 |
 
-```properties
-transport=nethernet
-server-udp-ports=203.0.113.10:19133:19133
-```
+More initial gameplay defaults are in `.env.example`. Existing `server.properties` is kept during updates. Set `MC_UDP_PORTS` carefully: an explicit environment mapping is reapplied when starting the server.
 
-The `PUBLIC_IP:PUBLIC:INTERNAL` form tells the client which public UDP address to use. Set it with `MC_UDP_PORTS` in `.env` (do not use a hostname; use the public IPv4 literal). Use a gameplay UDP port that is **different from the TCP signaling port**; `19133` is the tested default here. Both `TCP 19132` and `UDP 19133` are opened by `deploy_vps.sh`. Keep these ports open in your cloud security list as well.
+### Backups and updates
 
-You can verify signaling from any machine:
+Backups briefly stop Minecraft for a consistent LevelDB snapshot, then restart it if it was running. Daily backups wait for an empty server and retry after failures. Manual backups may disconnect players; the UI asks first. Restore creates a safety backup and leaves Minecraft stopped for review. Stop Minecraft before exporting a world or changing files through the file manager.
+
+Updates download and validate before downtime, create a pre-update backup, prepare a sibling installation, and switch directories on the same filesystem. If a running server's new binary fails to become ready, the previous installation and version are restored and restarted. Keep persistent server storage on a normal directory: atomic directory switching does not work when `MC_SERVER_DIR` itself is a mount point. Use a parent mount instead (as in the Compose example).
+
+Backups are retained until you delete them. Watch free disk space and keep an off-device copy. SlyxPanel does not claim to make world downgrades safe. A machine crash during a filesystem switch may require restoring the sibling `.previous-*` directory; avoid killing the panel during installation.
+
+For S3 copies, install optional dependencies with `npm ci --include=optional`, then configure `AWS_BUCKET_NAME`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and optionally `AWS_ENDPOINT_URL_S3` / `AWS_BACKUP_PREFIX`. Local backups do not depend on cloud upload success. Use limited bucket credentials.
+
+### Docker
 
 ```bash
-curl http://<VPS_PUBLIC_IP>:19132/v1/join
+cp .env.example .env
+# Set credentials in .env first.
+docker compose up -d --build
 ```
 
-It should return the server name, protocol and version.
-
-## Project layout
-
-```text
-server.js                 Express app, auth and routes
-src/config.js             .env configuration
-src/manager.js            Official BDS install, process, console, backups, worlds, players
-src/stats.js              CPU / RAM / disk readers
-src/s3.js                 Optional S3 backup upload
-views/                    EJS pages
-public/style.css          Panel theme
-scripts/install-bds.js    Download the latest official Bedrock server
-deploy_vps.sh             One-command VPS installer
-```
+The container runs as the unprivileged `node` user and persists a parent `/data` volume for server files, backups and runtime state. Use an x86-64 host. Panel and Bedrock ports are documented in `compose.yaml`; set your public UDP mapping for VPS/NAT hosting.
 
 ## Troubleshooting
 
-- **Panel reachable, server not joinable:** confirm `UDP 19133` is open in both the Linux firewall and the cloud security list. Check the console for `Server started.` and `Accepting clients on [::]:19132`.
-- **`Door` / `InitialConnection-83`:** TCP signaling works, but the client cannot reach the gameplay UDP port. Set `MC_UDP_PORTS=<PUBLIC_IP>:19133:19133`, open UDP 19133 in the cloud firewall, and restart. Do not map gameplay UDP to the same port as TCP signaling.
-- **`Terracotta` / `InitialConnection-149`:** TCP signaling is not reachable. Confirm TCP 19132 is open and `curl http://<VPS_PUBLIC_IP>:19132/v1/join` returns JSON.
-- **Version mismatch:** press **Download / reinstall latest** in Settings, or restart the panel. It reads Mojang's official download API.
-- **A player is stuck / world not saving:** use **Stop** in the panel, never kill the process, so the official server can save.
-- **Operator changes while offline:** the panel needs the player's XUID. Let the player join once, then use **Op**.
+- **Update button does nothing:** run version 2.1 or newer; earlier code routed installation requests into the generic start/stop handler.
+- **Release check fails:** use Settings → Check for updates. Both official API endpoints have timeouts. Your existing installation remains usable if Mojang is unavailable.
+- **Download fails:** the console shows the failed phase. Check outbound HTTPS, free disk space, `curl`, and `unzip`. A failed download does not stop the existing server.
+- **New build fails to start:** check the console for missing Linux libraries or architecture errors. An update of a running server attempts automatic rollback.
+- **Join fails:** check client version, the configured transport and both host/cloud port rules. A healthy panel alone does not prove gameplay connectivity.
+- **Form expired / 403:** reload and sign in again. This protects changes against cross-site requests.
+- **Files cannot be edited:** stop Minecraft first. Links and paths outside the server directory are refused.
+
+## Development and contributing
+
+```bash
+npm ci --omit=optional
+npm run check
+npm test
+npm run format:check
+```
+
+Tests use Node's built-in test runner, temporary directories and a small fake server process. They do not download Minecraft or access a real world. Linux, Python 3, `zip` and `unzip` are required for the archive fixtures. See [CONTRIBUTING.md](CONTRIBUTING.md) for development and pull-request guidance, and [SECURITY.md](SECURITY.md) for private vulnerability reporting.
+
+| Path                                   | Responsibility                                            |
+| -------------------------------------- | --------------------------------------------------------- |
+| `server.js`                            | Express routes, authentication and CSRF protection        |
+| `src/manager.js`                       | Process lifecycle, updates, worlds, backups and players   |
+| `src/releases.js`                      | Official release discovery and streamed downloads         |
+| `src/util.js`                          | Safe paths, bounded archive extraction and file utilities |
+| `src/stats.js`, `src/s3.js`            | Host metrics and optional cloud backups                   |
+| `src/navigation.js`, `src/settings.js` | Shared navigation and settings definitions                |
+| `views/`, `public/`                    | Server-rendered interface and lightweight browser code    |
+| `test/`                                | Regression and HTTP integration tests                     |
+
+Licensed under [MIT](LICENSE). Contributions welcome.

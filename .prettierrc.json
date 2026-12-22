@@ -1,0 +1,7 @@
+{
+  "singleQuote": true,
+  "plugins": ["prettier-plugin-ejs"],
+  "overrides": [
+    { "files": ["*.ejs", "*.svg"], "options": { "parser": "html" } }
+  ]
+}

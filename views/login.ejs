@@ -1,47 +1,74 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070b14">
-  <title>Login · SlyxPanel</title>
-  <link rel="stylesheet" href="/static/style.css?v=2">
-</head>
-<body class="login-page">
-  <div class="ambient ambient-one"></div>
-  <div class="ambient ambient-two"></div>
-  <div class="login-shell">
-    <section class="login-card">
-      <div class="login-brand">
-        <span class="brand-mark large">S</span>
-        <div>
-          <h1>SlyxPanel</h1>
-          <p>Official Bedrock Dedicated Server control</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#163c40" />
+    <title>Sign in · SlyxPanel</title>
+    <link
+      rel="preload"
+      href="/static/fonts/public-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/static/fonts/fonts.css?v=<%= version %>" />
+    <link rel="stylesheet" href="/static/style.css?v=<%= version %>" />
+    <script src="/static/app.js?v=<%= version %>" defer></script>
+  </head>
+  <body class="login-page">
+    <main class="login-shell">
+      <section class="login-aside">
+        <span class="eyebrow">SlyxPanel / Bedrock edition</span>
+        <div class="voxel-art" aria-hidden="true">
+          <span> </span>
+          <span> </span>
+          <span> </span>
+          <span> </span>
+          <span> </span>
         </div>
-      </div>
-      <% if (error) { %><div class="flash error"><%= error %></div><% } %>
-      <form method="POST" action="/login" class="login-form">
-        <input type="hidden" name="next" value="<%= typeof next !== 'undefined' ? next : '/' %>">
-        <label for="password">Panel password</label>
-        <input class="input" id="password" type="password" name="password" placeholder="Enter MC_PANEL_PASSWORD" autocomplete="current-password" required autofocus>
-        <button class="btn btn-green btn-block" type="submit">Unlock panel</button>
-      </form>
-      <div class="login-foot">
-        <span>Password comes from <code>MC_PANEL_PASSWORD</code></span>
-        <span>Default: <b>admin123</b></span>
-      </div>
-    </section>
-    <aside class="login-aside">
-      <span class="pill">BEDROCK ONLY</span>
-      <h2>The official server. The latest version.</h2>
-      <p>Run the Mojang Bedrock Dedicated Server on a public VPS and connect from Minecraft Bedrock on <b>UDP 19132</b>.</p>
-      <div class="login-points">
-        <span>Official latest Bedrock build</span>
-        <span>RakNet transport for maximum compatibility</span>
-        <span>Live console, worlds, players and backups</span>
-        <span>Node.js panel with systemd deployment</span>
-      </div>
-    </aside>
-  </div>
-</body>
+        <h2>A place for<br />your next adventure.</h2>
+        <p>
+          Your worlds, friends and server.<br />One small, self-hosted control
+          room.
+        </p>
+        <a href="https://github.com/ysr-hameed/minecraft-server"
+          >Open source. Built to be yours. ↗</a
+        >
+      </section>
+      <section class="login-card">
+        <span class="eyebrow">Welcome back</span>
+        <h1>Your world awaits.</h1>
+        <p class="sub">Sign in to manage your Bedrock server.</p>
+        <% if (error) { %>
+        <div class="flash error" role="alert">
+          <%= error %>
+        </div>
+        <% } %>
+        <form method="POST" action="/login" class="login-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input
+            type="hidden"
+            name="next"
+            value="<%= typeof next !== 'undefined' ? next : '/' %>"
+          />
+          <label for="password">Panel password</label>
+          <input
+            class="input"
+            id="password"
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            required
+            autofocus
+          />
+          <button class="btn btn-green btn-block">Sign in</button>
+        </form>
+        <p class="login-foot">
+          Need access? Ask the person who hosts this server for the panel
+          password.
+        </p>
+      </section>
+    </main>
+  </body>
 </html>

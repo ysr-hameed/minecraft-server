@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Run this on the Ubuntu/Debian VPS inside the project folder.
 # It installs Node.js, application dependencies, the official Bedrock server,
-# and two systemd units (panel + optional firewall helper rules).
+# and a systemd service.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "$0")" && pwd)"
 SERVICE_NAME="minecraft-panel"
 RUN_USER="${SUDO_USER:-$USER}"
 
+if [ "$(uname -m)" != "x86_64" ]; then echo "Official Bedrock requires an x86-64 host." >&2; exit 1; fi
+
 echo "==> Installing system packages"
 sudo apt-get update -y
-sudo apt-get install -y curl ca-certificates zip unzip tar
+sudo apt-get install -y curl ca-certificates zip unzip tar libcurl4
 
-if ! command -v node >/dev/null 2>&1 || [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -lt 18 ]; then
+if ! command -v node >/dev/null 2>&1 || [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -lt 22 ]; then
   echo "==> Installing Node.js 22 from NodeSource"
   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
   sudo apt-get install -y nodejs
@@ -29,19 +31,21 @@ done
 
 echo "==> Installing application dependencies"
 cd "$APP_DIR"
-npm install --no-audit --no-fund
+npm ci --omit=dev --no-audit --no-fund
 
 if [ ! -f .env ]; then
   echo "==> Creating .env from .env.example"
   cp .env.example .env
-  PANEL_PASSWORD="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 16)"
-  SECRET_KEY="$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 40)"
+  PANEL_PASSWORD="$(node -e 'console.log(require("crypto").randomBytes(18).toString("hex"))')"
+  SECRET_KEY="$(node -e 'console.log(require("crypto").randomBytes(48).toString("hex"))')"
   sed -i "s|^MC_PANEL_PASSWORD=.*|MC_PANEL_PASSWORD=${PANEL_PASSWORD}|" .env
   sed -i "s|^SECRET_KEY=.*|SECRET_KEY=${SECRET_KEY}|" .env
   sed -i "s|^MC_SERVER_DIR=.*|MC_SERVER_DIR=${APP_DIR}/bedrock_server|" .env
   sed -i "s|^MC_BACKUP_DIR=.*|MC_BACKUP_DIR=${APP_DIR}/backups|" .env
   echo "Generated panel password: ${PANEL_PASSWORD}"
 fi
+
+chmod 600 .env
 
 PUBLIC_IP="$(curl -fsSL --max-time 6 https://api.ipify.org 2>/dev/null || true)"
 if [ -n "${PUBLIC_IP}" ] && ! grep -q '^MC_UDP_PORTS=' .env; then
@@ -79,7 +83,7 @@ Environment=PATH=/usr/local/bin:/usr/bin:/bin
 ExecStart=/usr/bin/env node ${APP_DIR}/server.js
 Restart=always
 RestartSec=5
-TimeoutStopSec=40
+TimeoutStopSec=120
 KillMode=mixed
 LimitNOFILE=65535
 

@@ -1,0 +1,13 @@
+# Changelog
+
+## 2.1.0 — 2026-12-22
+
+- Fix installer, version selection and automatic-update routes being intercepted by the generic server action handler.
+- Install newer stable releases on empty servers, recheck players after downloading, and retry checks automatically.
+- Download before downtime, back up before updates, and recover the old installation if a running server fails after upgrading.
+- Add official API fallback, bounded download timeouts, streamed downloads and validated archive extraction.
+- Fix legacy backup names containing `#`, failed daily-backup retries, concurrent starts and background polling consuming flash messages.
+- Protect file/world paths, reject symlink archives, add CSRF protection and remove known default credentials.
+- Introduce a responsive interface with self-hosted fonts, shared SVG icons, live resource usage, update progress, address copying and console tools.
+- Extract shared navigation, settings fields and controls; add consistent formatting, regression tests, browser checks and CI.
+- Add the MIT license, contribution and security guides, issue templates, Docker Compose and corrected deployment instructions.

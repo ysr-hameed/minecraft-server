@@ -3,36 +3,62 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070b14">
-  <title><%= typeof title !== 'undefined' ? title : 'Dashboard' %> · SlyxPanel</title>
-  <link rel="stylesheet" href="/static/style.css?v=2">
+  <meta name="theme-color" content="#163c40">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title>
+<%= typeof title !== 'undefined' ? title : 'Dashboard' %> · SlyxPanel</title>
+  <link rel="preload" href="/static/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/fonts/fonts.css?v=<%= version %>">
+<link rel="stylesheet" href="/static/style.css?v=<%= version %>">
+  <script src="/static/app.js?v=<%= version %>" defer>
+</script>
 </head>
 <body>
-  <div class="ambient ambient-one"></div>
-  <div class="ambient ambient-two"></div>
+  <a href="#main" class="skip-link">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="/">
-      <span class="brand-mark">S</span>
-      <span class="brand-text">Slyx<span>Panel</span><small>OFFICIAL BDS · BEDROCK</small></span>
-      <span class="status-dot" id="nav-status" title="Checking server"></span>
+    <a class="brand" href="/" aria-label="SlyxPanel dashboard">
+      <span class="brand-mark" aria-hidden="true">
+<svg viewBox="0 0 32 32" fill="none">
+<path d="m16 3 12 7v13l-12 7-12-7V10Z" stroke="currentColor" stroke-width="2"/>
+<path d="m4 10 12 7 12-7M16 17v13M10 6l12 7" stroke="currentColor" stroke-width="2"/>
+</svg>
+</span>
+      <span class="brand-text">SlyxPanel<small>BEDROCK SERVER MANAGER</small>
+</span>
     </a>
-    <nav class="nav" aria-label="Main navigation">
-      <a href="/" class="<%= active === 'dashboard' ? 'active' : '' %>">Dashboard</a>
-      <a href="/console" class="<%= active === 'console' ? 'active' : '' %>">Console</a>
-      <a href="/worlds" class="<%= active === 'worlds' ? 'active' : '' %>">Worlds</a>
-      <a href="/players" class="<%= active === 'players' ? 'active' : '' %>">Players</a>
-      <a href="/backups" class="<%= active === 'backups' ? 'active' : '' %>">Backups</a>
-      <a href="/files" class="<%= active === 'files' ? 'active' : '' %>">Files</a>
-      <a href="/settings" class="<%= active === 'settings' ? 'active' : '' %>">Settings</a>
-      <a href="/logout" class="nav-logout">Logout</a>
+    <button class="btn menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-nav" type="button"><%- include('icon', { name: 'menu' }) %><span>Menu</span></button>
+    <nav class="nav" id="main-nav" aria-label="Main navigation">
+      <% navigation.forEach(function(link) { %>
+        <a href="<%= link.href %>" class="<%= active === link.id ? 'active' : '' %>" <%- active === link.id ? 'aria-current="page"' : '' %>>
+          <%- include('icon', { name: link.icon }) %><%= link.label %>
+        </a>
+      <% }); %>
+      <form method="POST" action="/logout" class="logout-form">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<button class="nav-logout" type="submit"><%- include('icon', { name: 'logout' }) %>Sign out</button>
+</form>
     </nav>
+    <div class="sidebar-foot">
+<span class="status-dot" id="nav-status">
+</span>
+<span id="connection-state">Connecting…</span>
+<small>Official Bedrock · v<%= version %>
+</small>
+</div>
   </header>
-
-  <main class="wrap">
+  <main class="wrap" id="main">
     <% if (typeof flash !== 'undefined' && flash.length) { %>
-      <div class="flash-stack">
+      <div class="flash-stack" role="status">
         <% flash.forEach(function (item) { %>
-          <div class="flash <%= item.type %>"><%= item.message %></div>
-        <% }); %>
+<div class="flash <%= item.type %>">
+<%= item.message %>
+</div>
+<% }); %>
       </div>
     <% } %>
+    <div class="notice" id="install-progress" role="status" hidden>
+<span class="eyebrow" id="install-phase">Update</span>
+<p id="install-message">
+</p>
+<a href="/console">View console</a>
+</div>
