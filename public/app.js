@@ -148,6 +148,20 @@ async function refresh() {
     if (Date.now() - lastStats >= 4500) {
       const data = await getJson('/api/stats');
       paintAutomation(data.updates, data.recovery);
+      const farm = document.querySelector('[data-farm-status]');
+      if (farm && data.farmBot) {
+        const bot = data.farmBot;
+        farm.textContent = bot.message;
+        document.querySelector('[data-farm-until]').textContent = bot.until
+          ? 'Leaves at ' + new Date(bot.until).toLocaleString()
+          : '';
+        document.querySelector('[data-farm-join]').disabled =
+          bot.active ||
+          !bot.linked ||
+          !bot.installed ||
+          data.state !== 'Online';
+        document.querySelector('[data-farm-leave]').disabled = !bot.active;
+      }
       lastStats = Date.now();
       connection.textContent = `${data.state} · connected`;
       const dot = document.getElementById('nav-status');

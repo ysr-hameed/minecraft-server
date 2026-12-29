@@ -80,6 +80,28 @@ In **Play → Servers → Add Server**, enter your VPS public address and the co
 
 For a public VPS behind NAT, set `MC_PUBLIC_IP=YOUR_PUBLIC_IPV4` and `MC_UDP_PORTS=19133:19133`. Use an IPv4 address, not a hostname. Apply matching rules in both your host firewall and cloud firewall. The deployment script opens TCP 19132 and UDP 19132/19133. Keep the Minecraft client compatible with the installed build.
 
+## Farm bot
+
+An optional headless Bedrock client can keep a **natural mob farm** active without another device running. It connects to the local server using a separate Microsoft account. The panel works without the helper. This client targets NetherNet protocol 2259. After a Bedrock protocol change, check for an updated compatible gophertunnel release and rebuild the helper.
+
+1. With a separate multiplayer-enabled Bedrock account, join normally, walk to a protected AFK spot, and disconnect there. Allow-list that account if required. Keep its inventory empty. No operator privileges or cheats are needed.
+2. Build on Linux with Go 1.25 or newer, from the project root. For a small VPS, build on another Linux machine of the same architecture and copy only the binary to the VPS.
+3. Run the sign-in command as the panel service user in a private terminal. Follow Microsoft's device sign-in instructions for the farm account. Keep the code private.
+4. Reload **Players → Farm bot**, choose a session from 30 minutes to 8 hours and select **Join farm**. Check for **In world**. Choose **Leave** to end early.
+
+```bash
+mkdir -p bin
+(cd bot && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../bin/farmbot .)
+chmod 700 bin/farmbot
+node scripts/link-farm-bot.js
+```
+
+The account resumes at its saved position. The bot stays still and turns slightly once a minute. It cannot navigate, fight, collect XP on your behalf, or return after death. Server idle policies may disconnect it. It leaves on session expiry or server shutdown and does not automatically rejoin. While present it counts toward the player limit and delays idle-only maintenance. Automatic server updates do not upgrade the client library.
+
+At simulation distance 4, keep natural spawning platforms more than 24 and at most 44 blocks from the account in three dimensions. Spawner blocks and other farm types have different activation rules. See [Bedrock spawning mechanics](https://minecraft.wiki/w/Mob_spawning). Confirm the farm works from that spot with the account before relying on unattended sessions.
+
+The helper stores its account token with owner-only access in the configured runtime directory as `farm-account.json`. To unlink, leave the session and remove that file as the service user. Revoke account access through Microsoft if needed. Never upload the runtime directory or post sign-in codes in issues.
+
 ## Configuration
 
 Copy `.env.example` and edit it. Relative storage paths resolve from the working directory; the example works directly in a checkout. Do not commit `.env`, session secrets, server identities, backups or worlds.

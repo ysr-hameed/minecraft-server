@@ -9,6 +9,8 @@ const multer = require('multer');
 const config = require('./src/config');
 const manager = require('./src/manager');
 const s3 = require('./src/s3');
+const FarmBot = require('./src/farm-bot');
+const farmBot = new FarmBot(manager);
 const { formatBytes, safeName } = require('./src/util');
 
 const app = express();
@@ -236,7 +238,7 @@ app.get(
 app.get(
   '/api/stats',
   wrap(async (req, res) => {
-    res.json(await manager.status());
+    res.json({ ...(await manager.status()), farmBot: farmBot.status() });
   }),
 );
 
@@ -462,6 +464,18 @@ app.get('/backup/download/:name', (req, res) => {
   res.download(target, path.basename(target));
 });
 
+app.post(
+  '/players/farm/:action(join|leave)',
+  wrap(async (req, res) => {
+    if (req.params.action === 'leave') farmBot.leave();
+    else {
+      const error = await farmBot.join(Number(req.body.minutes));
+      if (error) flash(req, 'error', error);
+    }
+    res.redirect('/players');
+  }),
+);
+
 app.get(
   '/players',
   wrap(async (req, res) => {
@@ -483,6 +497,7 @@ app.get(
       players = players.filter((player) => player.whitelisted);
     res.render('players', {
       active: 'players',
+      farmBot: farmBot.status(),
       players,
       query,
       selectedFilter: filter,
@@ -742,6 +757,7 @@ async function shutdown(signal) {
   shuttingDown = true;
   console.log(`Received ${signal}, stopping...`);
   try {
+    farmBot.leave();
     await manager.shutdown();
   } catch (error) {
     console.error('Shutdown error:', error.message);

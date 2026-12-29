@@ -1501,3 +1501,19 @@ h1 {
     height: 14px;
   }
 }
+.farm-card {
+  margin-bottom: 20px;
+}
+.farm-card .card-head {
+  flex-wrap: wrap;
+}
+.farm-card .badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.farm-card .sub {
+  margin-bottom: 12px;
+}
+.farm-card .select {
+  width: auto;
+}

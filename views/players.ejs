@@ -14,6 +14,60 @@
   </div>
 </section>
 
+<article class="card farm-card">
+  <div class="card-head">
+    <div>
+      <span class="eyebrow">Mob farm</span>
+      <h2>Farm bot</h2>
+    </div>
+    <span class="badge badge-amber" data-farm-status role="status"
+      ><%= farmBot.message %></span
+    >
+  </div>
+  <p class="sub">
+    The account stays at its last saved position. Park it in a safe spot near
+    the farm first. While connected, it counts as a player and delays automatic
+    updates and daily backups.
+  </p>
+  <p class="sub" data-farm-until></p>
+  <% if (!farmBot.linked || !farmBot.installed) { %>
+  <p class="sub">
+    Link a separate Microsoft account on the VPS using the Farm bot instructions
+    in the README. Reload this page after sign-in.
+  </p>
+  <% } %>
+  <div class="head-actions">
+    <form method="POST" action="/players/farm/join" class="head-actions">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <select class="select" aria-label="Farm session length" name="minutes">
+        <% farmBot.durations.forEach(function(minutes){ %>
+        <option value="<%= minutes %>">
+          <%= minutes < 60 ? '30 minutes' : minutes / 60 + ' h' %>
+        </option>
+        <% }); %>
+      </select>
+      <button
+        class="btn btn-green"
+        data-farm-join
+        <%= farmBot.active || !farmBot.linked || !farmBot.installed ? 'disabled' : '' %>
+      >
+        <%- include('partials/icon',{name:'play'}) %>
+        Join farm
+      </button>
+    </form>
+    <form method="POST" action="/players/farm/leave">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button
+        class="btn btn-red"
+        data-farm-leave
+        <%= farmBot.active ? '' : 'disabled' %>
+      >
+        <%- include('partials/icon',{name:'stop'}) %>
+        Leave
+      </button>
+    </form>
+  </div>
+</article>
 <section class="two-col players-layout">
   <article class="card">
     <div class="card-head">

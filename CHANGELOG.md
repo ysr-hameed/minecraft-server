@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0
+
+- Add an optional authenticated Bedrock farm client with timed Join and Leave controls in Players.
+- Keep account linking in the service user’s terminal and end farm sessions when the server stops.
+
 ## 2.2.0 — 2026-12-22
 
 - Support the current Bedrock public-IP setting for servers behind NAT.

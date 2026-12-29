@@ -444,3 +444,68 @@ test('world exports use generated archive names rather than user-controlled proc
     'world data',
   );
 });
+
+test('farm bot gates account access, prevents duplicate joins and leaves on server exit', async (t) => {
+  const FarmBot = require('../src/farm-bot');
+  const { EventEmitter } = require('node:events');
+  const { PassThrough } = require('node:stream');
+  const m = new BedrockManager();
+  await oldServer(m);
+  const child = new EventEmitter();
+  child.stdout = new PassThrough();
+  child.kill = () => child.emit('close', null);
+  const launch = t.mock.fn(() => child);
+  const bot = new FarmBot(m, launch);
+  bot.binary = m.binaryPath();
+  assert.match(await bot.join(30), /setup/);
+  await fs.writeFile(bot.token, 'private-test-token');
+  assert.match(await bot.join(30), /Start Bedrock/);
+  m.running = true;
+  assert.match(await bot.join(0), /length/);
+  await Promise.all([bot.join(30), bot.join(30)]);
+  assert.equal(launch.mock.callCount(), 1);
+  assert.equal(
+    launch.mock.calls[0].arguments[2].env.MC_PANEL_PASSWORD,
+    undefined,
+  );
+  assert.equal(
+    JSON.stringify(bot.status()).includes('private-test-token'),
+    false,
+  );
+  child.stdout.write('joined\n');
+  assert.equal(bot.status().message, 'In world');
+  assert.ok(Date.parse(bot.status().until) > Date.now());
+  m.emit('exit');
+  assert.equal(bot.status().active, false);
+  assert.equal(bot.status().until, null);
+  child.stdout.end();
+});
+
+test('farm bot ends a timed session and never treats a failed sign-in as a join', async (t) => {
+  const FarmBot = require('../src/farm-bot');
+  const { EventEmitter } = require('node:events');
+  const { PassThrough } = require('node:stream');
+  const m = new BedrockManager();
+  await oldServer(m);
+  m.running = true;
+  let child;
+  const bot = new FarmBot(m, () => {
+    child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.kill = () => child.emit('close', null);
+    return child;
+  });
+  bot.binary = m.binaryPath();
+  await fs.writeFile(bot.token, 'fixture');
+  await bot.join(60);
+  child.emit('close', 2);
+  assert.match(bot.status().message, /Sign in/);
+  child.stdout.end();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await bot.join(30);
+  child.stdout.write('joined\n');
+  t.mock.timers.tick(1800000);
+  assert.equal(bot.status().message, 'Session finished.');
+  assert.equal(bot.status().active, false);
+  child.stdout.end();
+});

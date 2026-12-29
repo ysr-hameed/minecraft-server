@@ -44,3 +44,8 @@ coverage/
 # Temporary sibling installations created during atomic updates
 bedrock_server.update-*/
 bedrock_server.previous-*/
+
+# Optional farm client and its private account cache
+/bin/farmbot
+farm-account.json
+.login-*

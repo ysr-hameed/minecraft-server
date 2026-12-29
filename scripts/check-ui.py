@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-import json, pathlib, subprocess, time, urllib.request, atexit
+import os, json, pathlib, subprocess, time, urllib.request, atexit
 root = pathlib.Path(__file__).resolve().parents[1]
 process = subprocess.Popen(['node', str(root / 'scripts/preview-fixture.js')], cwd=root)
 def cleanup():
@@ -16,7 +16,7 @@ else: raise RuntimeError('Preview server did not start')
 out=root / 'docs/screenshots';out.mkdir(parents=True,exist_ok=True)
 errors=[];results=[]
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True)
+ browser=p.chromium.launch(headless=True, executable_path=os.getenv('CHROME_PATH'))
  page=browser.new_page(viewport={'width':1440,'height':1000},device_scale_factor=1)
  page.on('pageerror',lambda error:errors.append(str(error)))
  page.goto('http://127.0.0.1:5099/login');page.wait_for_load_state('networkidle')
@@ -27,6 +27,10 @@ with sync_playwright() as p:
   for route in ['/','/console','/worlds','/players','/backups','/files','/settings']:
    r=page.goto('http://127.0.0.1:5099'+route);page.wait_for_load_state('networkidle')
    assert r.status==200,(width,route,r.status)
+   if route=='/players':
+    assert page.get_by_role('button',name='Join farm').is_disabled()
+    assert page.get_by_role('button',name='Leave',exact=True).is_disabled()
+    assert page.get_by_label('Farm session length').input_value()=='30'
    overflow=page.evaluate('document.documentElement.scrollWidth > innerWidth')
    assert not overflow,(width,route,'horizontal overflow')
    forms=page.locator('form[method="POST"]');assert forms.count()==page.locator('form[method="POST"] input[name="_csrf"]').count(),route

@@ -21,3 +21,16 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run format:check
+  farm-bot:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: bot/go.mod
+          cache-dependency-path: bot/go.sum
+      - run: go test ./...
+      - run: go vet ./...
