@@ -1,0 +1,14 @@
+node_modules/
+package-lock.json
+bedrock_server*/
+backups/
+uploads/
+runtime/
+logs/
+public/fonts/*OFL.txt
+public/fonts/*.woff2
+docs/screenshots/
+
+# Layout fragments intentionally open/close tags across files.
+views/partials/head.ejs
+views/partials/foot.ejs

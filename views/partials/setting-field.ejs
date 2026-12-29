@@ -1,0 +1,70 @@
+<label class="field" for="prop__<%= key %>">
+  <span>
+    <%= label %>
+  </span>
+  <% if (kind === 'bool') { %>
+  <select class="select" id="prop__<%= key %>" name="prop__<%= key %>">
+    <option
+      value="true"
+      <%= ['true','on','1','yes'].includes(lower) ? 'selected' : '' %>
+    >
+      Enabled
+    </option>
+    <option
+      value="false"
+      <%= !['true','on','1','yes'].includes(lower) ? 'selected' : '' %>
+    >
+      Disabled
+    </option>
+  </select>
+  <% } else if (kind === 'gamemode') { %>
+  <select class="select" id="prop__<%= key %>" name="prop__<%= key %>">
+    <% ['survival','creative','adventure','spectator'].forEach(function (option) { %>
+    <option value="<%= option %>" <%= lower === option ? 'selected' : '' %>>
+      <%= option.charAt(0).toUpperCase() + option.slice(1) %>
+    </option>
+    <% }); %>
+  </select>
+  <% } else if (kind === 'difficulty') { %>
+  <select class="select" id="prop__<%= key %>" name="prop__<%= key %>">
+    <% ['peaceful','easy','normal','hard'].forEach(function (option) { %>
+    <option value="<%= option %>" <%= lower === option ? 'selected' : '' %>>
+      <%= option.charAt(0).toUpperCase() + option.slice(1) %>
+    </option>
+    <% }); %>
+  </select>
+  <% } else if (kind === 'permission') { %>
+  <select class="select" id="prop__<%= key %>" name="prop__<%= key %>">
+    <% ['visitor','member','operator'].forEach(function (option) { %>
+    <option value="<%= option %>" <%= lower === option ? 'selected' : '' %>>
+      <%= option.charAt(0).toUpperCase() + option.slice(1) %>
+    </option>
+    <% }); %>
+  </select>
+  <% } else if (kind === 'transport') { %>
+  <select class="select" id="prop__<%= key %>" name="prop__<%= key %>">
+    <option value="raknet" <%= lower !== 'nethernet' ? 'selected' : '' %>>
+      RakNet (older builds only)
+    </option>
+    <option value="nethernet" <%= lower === 'nethernet' ? 'selected' : '' %>>
+      NetherNet (required by current BDS)
+    </option>
+  </select>
+  <% } else if (kind === 'number') { %>
+  <input
+    class="input"
+    id="prop__<%= key %>"
+    type="number"
+    name="prop__<%= key %>"
+    value="<%= value %>"
+  />
+  <% } else { %>
+  <input
+    class="input"
+    id="prop__<%= key %>"
+    type="text"
+    name="prop__<%= key %>"
+    value="<%= value %>"
+  />
+  <% } %>
+</label>

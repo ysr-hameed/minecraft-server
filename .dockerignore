@@ -12,3 +12,13 @@ logs
 *.log
 *.zip
 __pycache__
+
+*.key
+*.pem
+ssh-key*
+*.tar.gz
+bedrock_server.*
+minecraft_server_bedrock
+docs
+test
+.github

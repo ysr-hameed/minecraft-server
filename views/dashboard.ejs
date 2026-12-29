@@ -1,169 +1,377 @@
-<%- include('partials/head', { title: 'Dashboard', active: active }) %>
+<%- include('partials/head', { title: 'Overview', active: active }) %>
 <section class="page-head">
   <div>
-    <span class="eyebrow">Bedrock control room</span>
-    <h1>Server dashboard</h1>
-    <p class="sub">Bedrock Dedicated Server <%= stats.version %> · protocol <%= stats.protocol || 'negotiated on join' %> · <%= stats.platform %></p>
+    <span class="eyebrow">Your control room</span>
+    <h1>Server overview</h1>
+    <p class="sub">A little less managing. A little more Minecraft.</p>
   </div>
-  <div class="head-actions">
-    <span class="badge <%= stats.running ? 'badge-green' : 'badge-red' %>">
-      <span class="badge-dot"></span><%= stats.running ? 'ONLINE' : 'OFFLINE' %>
+  <a class="btn btn-ghost" href="/console"
+    ><%- include('partials/icon', { name: 'terminal' }) %>Open console
+  </a>
+</section>
+<section class="server-banner">
+  <div class="server-identity">
+    <span class="badge badge-green" data-server-badge>
+      <span class="badge-dot"> </span>
+      <span data-stat="state">
+        <%= stats.state %>
+      </span>
     </span>
-    <form method="POST" action="/server/start">
-      <button class="btn btn-green" type="submit" <%= stats.running ? 'disabled' : '' %>>Start</button>
-    </form>
-    <form method="POST" action="/server/stop" onsubmit="return confirm('Stop the server safely? The world is saved first.');">
-      <button class="btn btn-red" type="submit" <%= !stats.running ? 'disabled' : '' %>>Stop</button>
-    </form>
-    <form method="POST" action="/server/restart" onsubmit="return confirm('Restart the Bedrock server now?');">
-      <button class="btn btn-violet" type="submit">Restart</button>
-    </form>
+    <h2>
+      <%= props['server-name'] || 'My Bedrock server' %>
+    </h2>
+    <p>
+      Bedrock
+      <span data-stat="version">
+        <%= stats.version %>
+      </span>
+      <span class="dot-divider">·</span>
+      <%= props.gamemode || 'survival' %>
+      <span class="dot-divider">·</span>
+      <%= props.difficulty || 'normal' %>
+    </p>
+  </div>
+  <div class="server-actions">
+    <%- include('partials/server-controls', { running: stats.running }) %>
+  </div>
+  <div class="server-banner-foot">
+    <span
+      >Uptime
+      <b data-stat="uptime">
+        <%= stats.uptime %>
+      </b>
+    </span>
+    <span
+      >Active world
+      <b>
+        <%= props['level-name'] || 'Bedrock level' %>
+      </b>
+    </span>
+    <span>
+      <b data-stat="player_count">
+        <%= stats.player_count %>
+      </b>
+      /
+      <%= props['max-players'] || '20' %>
+      players</span
+    >
   </div>
 </section>
-
 <% if (runtime.error) { %>
-  <div class="notice notice-error"><b>Version check failed:</b> <%= runtime.error %></div>
+<div class="notice notice-error">
+  <b>Release check unavailable.</b>
+  <%= runtime.error %>
+  Your installed server can still run.
+</div>
+<% } %>
+<% if (runtime.update_available) { %>
+<div class="notice">
+  <b
+    >Bedrock
+    <%= runtime.latest_version %>
+    is available.</b
+  >
+  <%= autoUpdate ? 'Automatic updates wait until no players are connected.' : 'Automatic updates are off.' %>
+  <a href="/settings">Manage updates →</a>
+</div>
 <% } %>
 <% if (!runtime.binary) { %>
-  <div class="notice">
-    <b>First start:</b> the panel will download the official Bedrock Dedicated Server from Mojang automatically. This needs internet access once.
-  </div>
-<% } else if (runtime.update_available) { %>
-  <div class="notice">
-    <b>Update available:</b> Bedrock <%= runtime.latest_version %> is available (installed <%= runtime.installed_version %>).
-    <a href="/settings">Update from Settings</a> so clients on the newest Minecraft version can join.
-  </div>
+<div class="notice">
+  <b>Ready for your first world?</b> Start the server to download the official
+  Bedrock software, or open <a href="/settings">Settings</a> to install it
+  first.
+</div>
 <% } %>
-
-<section class="stats-grid">
+<section class="stats-grid" aria-label="Live resource usage">
   <article class="card stat-card">
-    <div class="stat-top"><span class="stat-label">Server status</span><span class="mini-icon">01</span></div>
-    <div class="stat-value"><%= stats.running ? 'Online' : 'Offline' %></div>
-    <div class="progress"><span style="width: <%= stats.running ? 100 : 0 %>%"></span></div>
-    <p class="sub">PID <%= stats.pid || '—' %> · uptime <%= stats.uptime %></p>
+    <div class="stat-top">
+      <span class="stat-label">CPU usage</span
+      ><span class="stat-icon"
+        ><%- include('partials/icon', { name: 'cpu' }) %></span
+      >
+    </div>
+    <div class="stat-value">
+      <span data-stat="cpu">
+        <%= stats.cpu %>
+      </span>
+      <small>%</small>
+    </div>
+    <progress
+      max="100"
+      value="<%= stats.cpu %>"
+      data-meter="cpu"
+      aria-label="CPU usage"
+    ></progress>
+    <p class="sub">
+      <%= stats.cores %>
+      processor cores
+    </p>
   </article>
   <article class="card stat-card">
-    <div class="stat-top"><span class="stat-label">CPU load</span><span class="mini-icon">02</span></div>
-    <div class="stat-value"><%= stats.cpu %><small>%</small></div>
-    <div class="progress"><span style="width: <%= stats.cpu %>%"></span></div>
-    <p class="sub"><%= stats.cores %> cores · server RAM <%= stats.proc_mem_mb %> MB</p>
+    <div class="stat-top">
+      <span class="stat-label">Memory</span
+      ><span class="stat-icon"
+        ><%- include('partials/icon', { name: 'memory' }) %></span
+      >
+    </div>
+    <div class="stat-value">
+      <span data-stat="ram_used">
+        <%= stats.ram_used %>
+      </span>
+      <small> MB</small>
+    </div>
+    <progress
+      max="100"
+      value="<%= stats.ram_percent %>"
+      data-meter="ram_percent"
+      aria-label="Memory usage"
+    ></progress>
+    <p class="sub">
+      of
+      <%= stats.ram_total %>
+      MB · server
+      <span data-stat="proc_mem_mb">
+        <%= stats.proc_mem_mb %>
+      </span>
+      MB
+    </p>
   </article>
   <article class="card stat-card">
-    <div class="stat-top"><span class="stat-label">RAM usage</span><span class="mini-icon">03</span></div>
-    <div class="stat-value"><%= stats.ram_used %><small> / <%= stats.ram_total %> MB</small></div>
-    <div class="progress"><span style="width: <%= stats.ram_percent %>%"></span></div>
-    <p class="sub"><%= stats.ram_percent %>% memory used</p>
+    <div class="stat-top">
+      <span class="stat-label">Storage</span
+      ><span class="stat-icon"
+        ><%- include('partials/icon', { name: 'disk' }) %></span
+      >
+    </div>
+    <div class="stat-value">
+      <span data-stat="disk_free">
+        <%= stats.disk_free %>
+      </span>
+      <small> GB free</small>
+    </div>
+    <progress
+      max="100"
+      value="<%= stats.disk_percent %>"
+      data-meter="disk_percent"
+      aria-label="Storage used"
+    ></progress>
+    <p class="sub">
+      <span data-stat="disk_used">
+        <%= stats.disk_used %>
+      </span>
+      of
+      <%= stats.disk_total %>
+      GB used
+    </p>
   </article>
   <article class="card stat-card">
-    <div class="stat-top"><span class="stat-label">Disk usage</span><span class="mini-icon">04</span></div>
-    <div class="stat-value"><%= stats.disk_used %><small> / <%= stats.disk_total %> GB</small></div>
-    <div class="progress"><span style="width: <%= stats.disk_percent %>%"></span></div>
-    <p class="sub"><%= stats.disk_percent %>% storage used</p>
+    <div class="stat-top">
+      <span class="stat-label">Players online</span
+      ><span class="stat-icon"
+        ><%- include('partials/icon', { name: 'users' }) %></span
+      >
+    </div>
+    <div class="stat-value">
+      <span data-stat="player_count">
+        <%= stats.player_count %>
+      </span>
+      <small>
+        /
+        <%= props['max-players'] || '20' %>
+      </small>
+    </div>
+    <p class="sub" id="players-summary">
+      <%= stats.players_online.join(', ') || 'The world is quiet right now.' %>
+    </p>
+    <a class="text-link" href="/players">Manage players →</a>
   </article>
 </section>
-
-<section class="stats-grid stats-grid-small">
-  <article class="card stat-card">
-    <div class="stat-top"><span class="stat-label">Players online</span><span class="mini-icon">05</span></div>
-    <div class="stat-value"><%= stats.player_count %><small> / <%= props['max-players'] || '20' %></small></div>
-    <p class="sub"><%= stats.players_online.length ? stats.players_online.join(', ') : 'No players connected' %></p>
-  </article>
-  <article class="card stat-card">
-    <div class="stat-top"><span class="stat-label">Bedrock port</span><span class="mini-icon">06</span></div>
-    <div class="stat-value"><%= stats.port %><small> UDP</small></div>
-    <p class="sub">Transport: <%= runtime.transport %> · IPv6 <%= props['server-portv6'] || '19133' %></p>
-  </article>
-  <article class="card stat-card">
-    <div class="stat-top"><span class="stat-label">Active world</span><span class="mini-icon">07</span></div>
-    <div class="stat-value small-value"><%= props['level-name'] || 'Bedrock level' %></div>
-    <p class="sub">Seed: <%= props['level-seed'] || 'random' %></p>
-  </article>
-</section>
-
 <section class="two-col">
-  <article class="card">
+  <article class="card connection-card">
     <div class="card-head">
       <div>
-        <span class="eyebrow">Quick start</span>
-        <h2>Connect from Minecraft Bedrock</h2>
+        <span class="eyebrow">Bring your friends</span>
+        <h2>Join your world</h2>
       </div>
-      <a class="btn btn-ghost btn-small" href="/console">Open console</a>
+      <span class="badge badge-neutral">Bedrock edition</span>
     </div>
-    <div class="connect-box">
-      <div class="connect-step"><span>1</span><p>Open Minecraft Bedrock → <b>Play</b> → <b>Servers</b> → <b>Add Server</b>.</p></div>
-      <div class="connect-step"><span>2</span><p>Use <b>Address</b> <code class="kbd"><%= hosts[0] %></code> and <b>Port</b> <code class="kbd"><%= props['server-port'] || '19132' %></code>. This build uses Mojang's <b>NetherNet</b> transport: TCP <b><%= props['server-port'] || '19132' %></b> for signaling and UDP for gameplay on the same port.</p></div>
-      <div class="connect-step"><span>3</span><p>Your Minecraft version must match the server. This panel installs the newest official Bedrock build automatically.</p></div>
-    </div>
-    <div class="host-chips">
-      <% hosts.forEach(function (host) { %>
-        <span class="chip"><b><%= host %></b><small>:<%= props['server-port'] || '19132' %> UDP</small></span>
-      <% }); %>
-    </div>
-    <p class="sub">Bedrock only. No Java server, no server.jar, no Geyser layer.</p>
-  </article>
-
-  <article class="card">
-    <div class="card-head">
-      <div>
-        <span class="eyebrow">Runtime</span>
-        <h2>Official Bedrock health</h2>
-      </div>
-      <span class="badge <%= runtime.binary ? 'badge-green' : 'badge-amber' %>"><%= runtime.binary ? 'READY' : 'SETUP NEEDED' %></span>
+    <p class="sub">
+      In Minecraft, go to Play → Servers → Add Server. Use the address and port
+      below.
+    </p>
+    <div class="join-address">
+      <label for="server-address"
+        >Server address<input
+          class="input mono"
+          id="server-address"
+          value="<%= hosts[0] %>"
+          readonly
+        />
+      </label>
+      <button class="btn btn-green" type="button" data-copy="server-address">
+        <%- include('partials/icon', { name: 'copy' }) %><span
+          >Copy address</span
+        >
+      </button>
     </div>
     <dl class="info-list">
-      <div><dt>Server folder</dt><dd class="mono"><%= runtime.server_dir %></dd></div>
-      <div><dt>Installed build</dt><dd><%= runtime.installed_version %> · <%= runtime.binary_size %></dd></div>
-      <div><dt>Latest official</dt><dd><%= runtime.latest_version %></dd></div>
-      <div><dt>Transport</dt><dd><%= runtime.transport %></dd></div>
-      <div><dt>Platform</dt><dd><%= runtime.platform %></dd></div>
-      <div><dt>Automatic updates</dt><dd><%= autoUpdate ? 'Enabled' : 'Disabled' %></dd></div>
+      <div>
+        <dt>Port</dt>
+        <dd>
+          <code>
+            <%= props['server-port'] || '19132' %>
+          </code>
+        </dd>
+      </div>
+      <div>
+        <dt>Game version</dt>
+        <dd data-stat="version">
+          <%= stats.version %>
+        </dd>
+      </div>
+      <div>
+        <dt>Network</dt>
+        <dd>
+          <%= runtime.transport %>
+          · gameplay UDP
+          <%= (props['server-udp-ports'] || props['server-port'] || '19132').split(':').pop() %>
+        </dd>
+      </div>
     </dl>
+    <p class="sub">
+      Use a compatible Bedrock client. Java Edition cannot join this server.
+    </p>
+  </article>
+  <article class="card">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Keep it current</span>
+        <h2>Server updates</h2>
+      </div>
+      <span
+        class="badge <%= runtime.update_available ? 'badge-amber' : 'badge-neutral' %>"
+      >
+        <%= runtime.update_available ? 'Update available' : 'Official release' %>
+      </span>
+    </div>
+    <dl class="info-list">
+      <div>
+        <dt>Installed</dt>
+        <dd data-stat="installed_version">
+          <%= runtime.installed_version %>
+        </dd>
+      </div>
+      <div>
+        <dt>Latest stable</dt>
+        <dd>
+          <%= runtime.latest_version %>
+        </dd>
+      </div>
+      <div>
+        <dt>Automatic updates</dt>
+        <dd>
+          <%= autoUpdate ? 'On · only with no players online' : 'Off · you choose when' %>
+        </dd>
+      </div>
+    </dl>
+    <p class="sub">
+      Updates preserve worlds and settings. A backup is created before replacing
+      server files.
+    </p>
     <div class="action-row">
-      <form method="POST" action="/server/install">
-        <button class="btn btn-ghost btn-small" type="submit">Download / reinstall latest</button>
+      <form
+        method="POST"
+        action="/server/install"
+        data-confirm="Install the latest stable Bedrock build? The server will restart after the download."
+      >
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button class="btn btn-green" type="submit">
+          <%- include('partials/icon', { name: 'download' }) %>Install latest
+        </button>
       </form>
-      <a class="btn btn-ghost btn-small" href="/settings">Version settings</a>
+      <a href="/settings" class="btn btn-ghost">Update settings</a>
     </div>
   </article>
 </section>
-
 <section class="two-col">
   <article class="card">
     <div class="card-head">
       <div>
-        <span class="eyebrow">Server profile</span>
-        <h2>World and gameplay</h2>
+        <span class="eyebrow">Your next session</span>
+        <h2>World at a glance</h2>
       </div>
-      <a class="btn btn-ghost btn-small" href="/worlds">Manage worlds</a>
+      <a class="text-link" href="/worlds">Manage worlds →</a>
     </div>
-    <dl class="info-list compact">
-      <div><dt>Server name</dt><dd><%= props['server-name'] || '—' %></dd></div>
-      <div><dt>Game mode</dt><dd><%= props.gamemode || '—' %></dd></div>
-      <div><dt>Difficulty</dt><dd><%= props.difficulty || '—' %></dd></div>
-      <div><dt>Allow list</dt><dd><%= ['true','on','1'].includes(String(props['allow-list']).toLowerCase()) ? 'Enabled' : 'Disabled' %></dd></div>
-      <div><dt>Xbox authentication</dt><dd><%= ['true','on','1'].includes(String(props['online-mode']).toLowerCase()) ? 'Enabled' : 'Disabled' %></dd></div>
-      <div><dt>View distance</dt><dd><%= props['view-distance'] || '10' %> chunks</dd></div>
+    <dl class="info-list">
+      <div>
+        <dt>Active world</dt>
+        <dd>
+          <%= props['level-name'] || 'Bedrock level' %>
+        </dd>
+      </div>
+      <div>
+        <dt>Game mode</dt>
+        <dd>
+          <%= props.gamemode || 'survival' %>
+        </dd>
+      </div>
+      <div>
+        <dt>Difficulty</dt>
+        <dd>
+          <%= props.difficulty || 'normal' %>
+        </dd>
+      </div>
+      <div>
+        <dt>Allow list</dt>
+        <dd>
+          <%= props['allow-list'] === 'true' ? 'Enabled' : 'Disabled' %>
+        </dd>
+      </div>
+      <div>
+        <dt>View distance</dt>
+        <dd>
+          <%= props['view-distance'] || 10 %>
+          chunks
+        </dd>
+      </div>
     </dl>
   </article>
-
   <article class="card">
     <div class="card-head">
       <div>
-        <span class="eyebrow">Safety</span>
+        <span class="eyebrow">Peace of mind</span>
         <h2>Recent backups</h2>
       </div>
-      <a class="btn btn-ghost btn-small" href="/backups">All backups</a>
+      <a class="text-link" href="/backups">View all →</a>
     </div>
     <div class="list-stack">
-      <% if (backups.length) { %>
-        <% backups.forEach(function (backup) { %>
-          <div class="list-row">
-            <div><b class="mono"><%= backup.name %></b><small><%= backup.date %> · <%= backup.size_h %></small></div>
-            <a class="btn btn-ghost btn-tiny" href="/backup/download/<%= encodeURIComponent(backup.name) %>">Download</a>
-          </div>
-        <% }); %>
-      <% } else { %>
-        <div class="empty">No backups yet. Create one before changing worlds.</div>
+      <% if (backups.length) { backups.forEach(function (backup) { %>
+      <div class="list-row">
+        <div>
+          <b>
+            <%= backup.type %>
+            backup</b
+          >
+          <small>
+            <%= backup.date %>
+            ·
+            <%= backup.size_h %>
+          </small>
+        </div>
+        <a
+          class="btn btn-ghost btn-small"
+          href="/backup/download/<%= encodeURIComponent(backup.name) %>"
+          >Download</a
+        >
+      </div>
+      <% }); } else { %>
+      <div class="empty">
+        <b>No backups yet</b>
+        <p>
+          Create your first backup before changing worlds or installing packs.
+        </p>
+        <a class="btn btn-ghost" href="/backups">Create a backup</a>
+      </div>
       <% } %>
     </div>
   </article>

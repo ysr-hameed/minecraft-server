@@ -10,7 +10,10 @@ function readCpu() {
     const line = fs.readFileSync('/proc/stat', 'utf8').split('\n')[0];
     const parts = line.trim().split(/\s+/).slice(1).map(Number);
     const idle = (parts[3] || 0) + (parts[4] || 0);
-    const total = parts.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
+    const total = parts.reduce(
+      (sum, value) => sum + (Number.isFinite(value) ? value : 0),
+      0,
+    );
     return { idle, total };
   } catch {
     return null;
@@ -32,7 +35,10 @@ function cpuPercent() {
   const totalDelta = current.total - previousCpu.total;
   previousCpu = current;
   if (totalDelta <= 0) return 0;
-  return Math.max(0, Math.min(100, Math.round((1 - idleDelta / totalDelta) * 100)));
+  return Math.max(
+    0,
+    Math.min(100, Math.round((1 - idleDelta / totalDelta) * 100)),
+  );
 }
 
 function memory() {
@@ -83,7 +89,10 @@ async function disk(target) {
 function processMemoryMb(pid) {
   if (!pid) return 0;
   try {
-    const status = fs.readFileSync(path.join('/proc', String(pid), 'status'), 'utf8');
+    const status = fs.readFileSync(
+      path.join('/proc', String(pid), 'status'),
+      'utf8',
+    );
     const match = status.match(/^VmRSS:\s+(\d+)\s+kB/m);
     return match ? Math.round(Number(match[1]) / 1024) : 0;
   } catch {

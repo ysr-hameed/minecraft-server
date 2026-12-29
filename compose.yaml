@@ -1,0 +1,22 @@
+services:
+  panel:
+    build: .
+    restart: unless-stopped
+    stop_grace_period: 2m
+    env_file: .env
+    environment:
+      MC_PANEL_HOST: 0.0.0.0
+      MC_SERVER_DIR: /data/bedrock_server
+      MC_BACKUP_DIR: /data/backups
+      MC_RUNTIME_DIR: /data/runtime
+      MC_UPLOAD_DIR: /data/uploads
+      MC_LOG_DIR: /data/logs
+    ports:
+      - '127.0.0.1:5000:5000/tcp'
+      - '19132:19132/tcp'
+      - '19132:19132/udp'
+      - '19133:19133/udp'
+    volumes:
+      - minecraft-data:/data
+volumes:
+  minecraft-data:
